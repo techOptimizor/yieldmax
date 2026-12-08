@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T15:14:15+00:00",
+  "title": "Design System: YieldMax",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#0e0e10",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#161618",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "panel-alt": {
+        "role": "neutral",
+        "displayName": "Panel Alt",
+        "canonical": "#19191c",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel Step",
+        "canonical": "#202024",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#2a2a2f",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "best": {
+        "role": "neutral",
+        "displayName": "Raised Neutral",
+        "canonical": "#2b2b31",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#f5f5f6",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "chalk-2": {
+        "role": "neutral",
+        "displayName": "Chalk 2",
+        "canonical": "#a1a1a8",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "chalk-3": {
+        "role": "neutral",
+        "displayName": "Chalk 3",
+        "canonical": "#84848c",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "best-ink": {
+        "role": "neutral",
+        "displayName": "Chalk as Interaction",
+        "canonical": "#f5f5f6",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "gain": {
+        "role": "primary",
+        "displayName": "Pit-Lane Green",
+        "canonical": "#2be37a",
+        "tonalRamp": [
+          "#001101",
+          "#002e0e",
+          "#004f21",
+          "#007136",
+          "#06964c",
+          "#1abc63",
+          "#39e780",
+          "#8cffb4"
+        ]
+      },
+      "caution": {
+        "role": "secondary",
+        "displayName": "Caution Flag Yellow",
+        "canonical": "#ffd23f",
+        "tonalRamp": [
+          "#120a00",
+          "#2d2301",
+          "#4e3e07",
+          "#715b12",
+          "#967a1e",
+          "#bd9a2a",
+          "#e9bf38",
+          "#ffea6d"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Danger Flag Red",
+        "canonical": "#ff4d5e",
+        "tonalRamp": [
+          "#260000",
+          "#4e000a",
+          "#79091e",
+          "#a72334",
+          "#d83a4b",
+          "#ff5967",
+          "#ff8e93",
+          "#ffc4c5"
+        ]
+      },
+      "gloss-top": {
+        "role": "neutral",
+        "displayName": "Gloss Top",
+        "canonical": "#1c1c20",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "gloss-mid": {
+        "role": "neutral",
+        "displayName": "Gloss Mid",
+        "canonical": "#141416",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "gloss-floor": {
+        "role": "neutral",
+        "displayName": "Gloss Floor",
+        "canonical": "#121214",
+        "tonalRamp": [
+          "#0f0f11",
+          "#262629",
+          "#414145",
+          "#5e5e63",
+          "#7e7e84",
+          "#a0a0a6",
+          "#c6c6cb",
+          "#f0f0f2"
+        ]
+      },
+      "lit-tip": {
+        "role": "primary",
+        "displayName": "Lit Tip",
+        "canonical": "#c9ffe0",
+        "tonalRamp": [
+          "#001101",
+          "#002e0e",
+          "#004f21",
+          "#007136",
+          "#06964c",
+          "#1abc63",
+          "#39e780",
+          "#8cffb4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-wide": {
+        "displayName": "Display Wide",
+        "purpose": "Landing headline; scaled down for token symbols, wordmark and panel titles. Utility: font-display-wide."
+      },
+      "display": {
+        "displayName": "Display Condensed",
+        "purpose": "Every rate and dollar figure. Utility: font-display."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The idle-money sentence above the tower."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Token symbols in tower rows and the brand wordmark."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, panels and the agent conversation; tabular numerals globally."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase tower column headers; best-line and risk chip text."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Wallet addresses and agent tool traces."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-gradient",
+        "value": "background-color: var(--panel); background-image: linear-gradient(180deg, #1c1c20 0%, #141416 55%, #121214 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+        "purpose": "gloss-panel: the tower container; a card as a gradient of the ground."
+      },
+      {
+        "name": "strip-gloss",
+        "value": "background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        "purpose": "gloss-band: the live strip over panel-2."
+      },
+      {
+        "name": "lit-bar",
+        "value": "background-image: linear-gradient(90deg, color-mix(in oklab, var(--gain) 55%, var(--ink)) 0%, var(--gain) 85%, #c9ffe0 100%)",
+        "purpose": "The best line sector bar only; replaces any glow."
+      },
+      {
+        "name": "best-sheen",
+        "value": "linear-gradient(100deg, transparent 30%, color-mix(in oklab, white 35%, transparent) 50%, transparent 70%), 250% wide, swept once",
+        "purpose": "The Best line chip glint."
+      },
+      {
+        "name": "signal-halo",
+        "value": "box-shadow: 0 0 0 3px rgba(43,227,122,0.25)",
+        "purpose": "The green brand dot."
+      },
+      {
+        "name": "tab-underline",
+        "value": "box-shadow: inset 0 -2px 0 var(--color-chalk)",
+        "purpose": "The active mobile tab."
+      },
+      {
+        "name": "selection",
+        "value": "background: color-mix(in oklab, var(--chalk) 22%, transparent); color: var(--chalk)",
+        "purpose": "Text selection."
+      },
+      {
+        "name": "focus-outline",
+        "value": "outline: 2px solid var(--best-ink); outline-offset: 2px",
+        "purpose": "Global focus-visible ring (chalk)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-broadcast",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared curve for tower-in, sector-sweep and best-sheen."
+      },
+      {
+        "name": "tower-in",
+        "value": "420ms, translateX(-10px) and opacity 0.35 to rest, stagger 70ms per row",
+        "purpose": "Rows slide into position in order."
+      },
+      {
+        "name": "sector-sweep",
+        "value": "900ms scaleX(0 to 1) from left, delay 200ms + 70ms per row",
+        "purpose": "Yield bars sweep once on load."
+      },
+      {
+        "name": "best-sheen",
+        "value": "1400ms single glint, delay 700ms",
+        "purpose": "The Best line chip glints once."
+      },
+      {
+        "name": "disclosure",
+        "value": "200ms ease-out height; chevron rotates 180deg",
+        "purpose": "Opening rows and disclosures."
+      },
+      {
+        "name": "clock-tick",
+        "value": "setInterval 100ms (1000ms under reduced motion); no keyframe",
+        "purpose": "Live earnings clock in the live strip."
+      },
+      {
+        "name": "border-beam",
+        "value": "gain #2be37a to chalk #f5f5f6, 7s loop, 1.5px",
+        "purpose": "Transaction card awaiting signature only."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.01ms",
+        "purpose": "Global prefers-reduced-motion override."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ],
+    "shapes": [
+      {
+        "name": "cut-chip",
+        "value": "clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)",
+        "purpose": "Position, best-line and risk chips."
+      },
+      {
+        "name": "pill",
+        "value": "border-radius: 9999px",
+        "purpose": "Sample-wallet tag, header address field and header View button."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Chalk-on-ink action for Deposit and Sign.",
+      "html": "<button class=\"ds-btn-primary\">Deposit</button>",
+      "css": ".ds-btn-primary{font-family:var(--font-archivo),Archivo,sans-serif;height:32px;padding:0 10px;border-radius:8px;border:1px solid transparent;background:#f5f5f6;color:#0e0e10;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}.ds-btn-primary:hover{background:rgba(245,245,246,.8)}.ds-btn-primary:focus-visible{outline:2px solid #f5f5f6;outline-offset:2px}.ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Raised Button",
+      "kind": "button",
+      "refersTo": "button-raised",
+      "description": "Raised grey landing action: Try a sample wallet.",
+      "html": "<button class=\"ds-btn-raised\">Try a sample wallet</button>",
+      "css": ".ds-btn-raised{font-family:var(--font-archivo),Archivo,sans-serif;height:36px;padding:0 16px;border-radius:8px;border:0;background:#202024;color:#f5f5f6;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}.ds-btn-raised:hover{background:#2b2b31}.ds-btn-raised:focus-visible{outline:2px solid #f5f5f6;outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action: View, Retry.",
+      "html": "<button class=\"ds-btn-outline\">View</button>",
+      "css": ".ds-btn-outline{font-family:var(--font-archivo),Archivo,sans-serif;height:32px;padding:0 10px;border-radius:8px;border:1px solid #2a2a2f;background:#0e0e10;color:#f5f5f6;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}.ds-btn-outline:hover{background:#161618}.ds-btn-outline:focus-visible{outline:2px solid #f5f5f6;outline-offset:2px}"
+    },
+    {
+      "name": "Address Input",
+      "kind": "input",
+      "refersTo": "input-address",
+      "description": "Mono wallet-address field with chalk focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Paste any Solana wallet address\">",
+      "css": ".ds-input{height:36px;width:320px;padding:0 12px;border-radius:6.4px;border:1px solid #2a2a2f;background:#161618;color:#f5f5f6;font-family:var(--font-jetbrains),'JetBrains Mono',monospace;font-size:14px;caret-color:#f5f5f6;outline:none}.ds-input::placeholder{font-family:var(--font-archivo),Archivo,sans-serif;color:#84848c}.ds-input:focus{border-color:#f5f5f6}.ds-input[aria-invalid=true]{border-color:#ff4d5e}"
+    },
+    {
+      "name": "Header",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "Transparent header: green-dot wordmark, pill address field, Connect.",
+      "html": "<header class=\"ds-head\"><span class=\"ds-brand\"><span class=\"ds-dot\"></span>YieldMax</span><input class=\"ds-pill\" placeholder=\"Paste any Solana wallet address\"><button class=\"ds-connect\">Connect wallet</button></header>",
+      "css": ".ds-head{display:flex;align-items:center;gap:20px;padding:12px 24px;background:transparent;color:#f5f5f6}.ds-brand{font-family:var(--font-archivo),Archivo,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-0.02em;font-size:18px;display:inline-flex;align-items:center;gap:8px}.ds-dot{width:8px;height:8px;border-radius:9999px;background:#2be37a;box-shadow:0 0 0 3px rgba(43,227,122,0.25)}.ds-pill{flex:1;height:36px;padding:0 16px;border-radius:9999px;border:1px solid #2a2a2f;background:#161618;color:#f5f5f6;font-family:var(--font-jetbrains),'JetBrains Mono',monospace;font-size:14px;outline:none}.ds-pill::placeholder{font-family:var(--font-archivo),Archivo,sans-serif;color:#84848c}.ds-pill:focus{border-color:#84848c}.ds-connect{font-family:var(--font-archivo),Archivo,sans-serif;height:36px;padding:0 14px;border-radius:6.4px;border:0;background:#f5f5f6;color:#0e0e10;font-size:14px;font-weight:500;cursor:pointer}.ds-connect:hover{background:color-mix(in oklab,#f5f5f6 88%,#2be37a)}.ds-connect:focus-visible{outline:2px solid #f5f5f6;outline-offset:2px}"
+    },
+    {
+      "name": "Live Strip",
+      "kind": "custom",
+      "refersTo": "live-strip",
+      "description": "Raised grey timing strip across the top of the tower with the green ticking clock.",
+      "html": "<div class=\"ds-strip\"><span class=\"ds-live\"><span class=\"ds-live-dot\"></span>Live</span><span class=\"ds-cap\">Earned at that rate since you opened this page</span><span class=\"ds-clock\">+$0.00412</span><span class=\"ds-per\">$1.15/day · $35.10/month</span></div>",
+      "css": ".ds-strip{font-family:var(--font-archivo),Archivo,sans-serif;display:flex;flex-wrap:wrap;align-items:center;column-gap:20px;row-gap:4px;padding:10px 20px;background-color:#202024;border-bottom:1px solid #2a2a2f;color:#f5f5f6;background-image:linear-gradient(180deg,rgba(255,255,255,0.06) 0%,rgba(255,255,255,0) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08);}.ds-live{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}.ds-live-dot{width:8px;height:8px;border-radius:9999px;background:#2be37a}.ds-cap{font-size:12px;color:#a1a1a8}.ds-clock,.ds-per{font-stretch:70%;font-weight:800;font-variant-numeric:tabular-nums}.ds-clock{font-size:24px;line-height:1;color:#2be37a}.ds-per{margin-left:auto;font-size:14px}"
+    },
+    {
+      "name": "Race Chips",
+      "kind": "chip",
+      "refersTo": "chip-best-line",
+      "description": "Cut chips: best line (green tint, glints once), P1 green on the best line, others raised grey; sample-wallet pill.",
+      "html": "<span class=\"ds-chip ds-best\">Best line</span> <span class=\"ds-chip ds-pos ds-pos-lead\">P1</span> <span class=\"ds-chip ds-pos\">P2</span> <span class=\"ds-sample\">Sample wallet</span>",
+      "css": ".ds-chip{font-family:var(--font-archivo),Archivo,sans-serif;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;font-size:11px;font-weight:600;vertical-align:middle}.ds-best{background:rgba(43,227,122,.15);color:#2be37a}.ds-pos{width:40px;height:28px;padding:0;font-size:14px;font-stretch:70%;font-weight:800;background:#2b2b31;color:#f5f5f6}.ds-pos-lead{background:#2be37a;color:#0e0e10}.ds-sample{font-family:var(--font-archivo),Archivo,sans-serif;display:inline-flex;padding:2px 10px;border-radius:9999px;border:1px solid #2a2a2f;background:#202024;color:#f5f5f6;font-size:12px;font-weight:500}"
+    },
+    {
+      "name": "Risk Chips",
+      "kind": "chip",
+      "refersTo": "chip-risk-low",
+      "description": "Tinted cut flag chips with the label inside.",
+      "html": "<span class=\"ds-risk ds-low\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/><line x1=\"4\" y1=\"22\" x2=\"4\" y2=\"15\"/></svg>Low risk</span> <span class=\"ds-risk ds-med\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/><line x1=\"4\" y1=\"22\" x2=\"4\" y2=\"15\"/></svg>Medium risk</span> <span class=\"ds-risk ds-high\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/><line x1=\"4\" y1=\"22\" x2=\"4\" y2=\"15\"/></svg>High risk</span>",
+      "css": ".ds-risk{font-family:var(--font-archivo),Archivo,sans-serif;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:11px;font-weight:600;white-space:nowrap}.ds-low{background:rgba(43,227,122,.15);color:#2be37a}.ds-med{background:rgba(255,210,63,.15);color:#ffd23f}.ds-high{background:rgba(255,77,94,.1);color:#ff4d5e}"
+    },
+    {
+      "name": "Timing Tower Row",
+      "kind": "custom",
+      "refersTo": "tower-row",
+      "description": "Gradient tower panel with ranked rows: cut position chip, symbol, balance, green best rate with its lit sector bar and risk chip.",
+      "html": "<div class=\"ds-tower\"><div class=\"ds-row\"><span class=\"ds-p ds-p1\">P1</span><span class=\"ds-sym\">USDC</span><span class=\"ds-bal\">$4,210</span><div><span class=\"ds-rate\">8.4%</span> <span class=\"ds-bchip\">Best line</span><div class=\"ds-track\"><div class=\"ds-bar ds-lit\"></div></div><div class=\"ds-meta\">Kamino Lend <span class=\"ds-rk\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/><line x1=\"4\" y1=\"22\" x2=\"4\" y2=\"15\"/></svg>Low risk</span></div></div></div><div class=\"ds-row ds-alt\"><span class=\"ds-p\">P2</span><span class=\"ds-sym\">SOL</span><span class=\"ds-bal\">$1,880</span><div><span class=\"ds-rate\">6.9%</span><div class=\"ds-track\"><div class=\"ds-bar\" style=\"width:62%\"></div></div><div class=\"ds-meta\">Jito staking <span class=\"ds-rk\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/><line x1=\"4\" y1=\"22\" x2=\"4\" y2=\"15\"/></svg>Low risk</span></div></div></div></div>",
+      "css": ".ds-tower{font-family:var(--font-archivo),Archivo,sans-serif;background-color:#161618;background-image:linear-gradient(180deg,#1c1c20 0%,#141416 55%,#121214 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);border:1px solid #2a2a2f;border-radius:8px;overflow:hidden;color:#f5f5f6;width:520px}.ds-row{display:grid;grid-template-columns:40px 90px 90px 1fr;gap:16px;align-items:center;padding:16px 20px;border-bottom:1px solid #2a2a2f;transition:background .2s}.ds-row:hover{background:#202024}.ds-alt{background:#19191c}.ds-p{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);display:inline-flex;align-items:center;justify-content:center;width:40px;height:28px;font-stretch:70%;font-weight:800;font-size:14px;background:#2b2b31;color:#f5f5f6}.ds-p1{background:#2be37a;color:#0e0e10}.ds-sym{font-stretch:112%;font-weight:800;font-size:18px;letter-spacing:-0.02em}.ds-bal,.ds-rate{font-stretch:70%;font-weight:800;font-variant-numeric:tabular-nums}.ds-bal{font-size:20px}.ds-rate{font-size:26px;color:#2be37a}.ds-bchip{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:2px 8px;font-size:11px;font-weight:600;background:rgba(43,227,122,.15);color:#2be37a}.ds-track{margin-top:6px;height:4px;border-radius:9999px;background:#2a2a2f}.ds-bar{height:100%;border-radius:9999px;background:#2be37a}.ds-lit{width:80%;background-image:linear-gradient(90deg,color-mix(in oklab,#2be37a 55%,#0e0e10) 0%,#2be37a 85%,#c9ffe0 100%);}.ds-meta{margin-top:6px;font-size:12px;color:#a1a1a8;display:flex;gap:8px;align-items:center}.ds-rk{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:11px;font-weight:600;background:rgba(43,227,122,.15);color:#2be37a}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Timing Tower",
+    "overview": "YieldMax reads a wallet the way a race broadcast reads a field. Each token is a car on the tower: ranked rows with angled position chips, condensed heavy numerals, a sector bar sweeping out each line's yield, and one green \"best line\", lit as a bar brightening toward a pale-mint tip, that the eye finds before anything else. Money that could be earning is shown as a live clock ticking up in green inside a raised grey timing strip across the top of the tower.\n\nThe world is one neutral near-black, with no brand hue. The ground is `ink`; every surface above it is a step or a gradient of that same grey, and cards are a vertical gradient of the background with a faint top highlight rather than a separate colour. Colour appears only where there is data to read: green for yield and the best line, yellow for caution, red for danger. Expression lives in the width axis of Archivo (wide for names and headlines, condensed for numerals), the angled cut of the race chips, and the colour of the data itself.\n\nDensity is that of an operating tool: rows at 14px body text, numbers set tabular everywhere, labels kept small and quiet so the figures carry the screen.",
+    "keyCharacteristics": [
+      "One neutral near-black world (`ink`, `panel`, `panel-alt`, `panel-2`, `rule`, `best`); no brand hue anywhere.",
+      "Cards are a gradient of the background (`gloss-panel`), top-lit by a 6% white inset line; no coloured shadow.",
+      "Colour only on data: green gain and the best line, yellow caution, red danger, always carried by a text label.",
+      "Chalk white (`best-ink`) is the interaction colour: focus, caret, the active tab and selection.",
+      "Archivo on the width axis: 112% wide for names and headlines, 70% condensed heavy for every rate and dollar figure.",
+      "Angled-cut race chips (position, best line, risk); pills for the sample-wallet tag and header controls.",
+      "Motion as broadcast graphics: rows slide into position in order, sector bars sweep once, the best chip glints once, the clock ticks."
+    ],
+    "rules": [
+      {
+        "name": "The Colour Is Data Rule",
+        "body": "There is no brand hue. Chrome (header, buttons, tabs, chips that are not data, strips, cards) is grey and white; green, yellow and red appear only on figures, flags and states the user reads.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Leader Rule",
+        "body": "Of all the green, the best line is singled out once per view (the highest low-risk safer option across the wallet): its tinted chip, its lit bar, and a green P1 chip only when its row holds that line. Every other tower position chip is raised grey. In an opened row's ranked list, P1 is green and the rest raised grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flag Needs Words Rule",
+        "body": "A risk colour never appears alone: every risk chip carries its text label inside it (\"Low risk\", \"High risk\"), and every caution-yellow APR carries an asterisk tied to a footnote.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numbers Run Condensed Rule",
+        "body": "Any figure the user compares (APY, USD value, the clock, positions) is set in the condensed display style. Prose never is.",
+        "section": "typography"
+      },
+      {
+        "name": "The Wide Means Name Rule",
+        "body": "The wide cut is reserved for identity: the brand, token symbols, the landing headline, panel titles.",
+        "section": "typography"
+      },
+      {
+        "name": "The Card Is The Ground Rule",
+        "body": "A card is a gradient of the background (#1c1c20 to #141416 to #121214 over `panel`) with a 6% white top line, never a new hue and never an outer shadow. Ordinary surfaces (chat bubbles, the sign card, the options list) rise by one tonal step instead.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Light Is White Rule",
+        "body": "Every highlight in the system is white at low alpha (6% and 8% inset lines, 35% sheen) or the data colour's own gradient. No coloured glows: the best line is lit by the Lit Bar alone.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Beam Waits For You Rule",
+        "body": "The animated green-to-chalk border beam appears only on the transaction card while it waits for a signature.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Angled Cut Rule",
+        "body": "Chips that rank or flag the race (position, best line, risk) use the 6px parallelogram cut. Tags and header controls are pills; containers, buttons and inputs keep their radius.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep the world one neutral near-black: `ink` ground, cards as the #1c1c20 to #121214 gradient of it, rows stepping `panel` / `panel-alt` / `panel-2`.",
+      "**Do** spend colour only on data: green for yield and the best line, yellow for caution, red for danger.",
+      "**Do** single out one best line per view, and make P1 green only where its row holds that line; every other position chip is raised grey.",
+      "**Do** set every compared figure (rate, balance, earnings, position) in the condensed heavy display style with tabular numerals.",
+      "**Do** put every risk label inside its tinted flag chip, and give every headline-only APR an asterisk and footnote.",
+      "**Do** use chalk white for focus, caret, selection and the active tab.",
+      "**Do** keep source attribution visible wherever data is shown (\"Data by CoinGecko API\").",
+      "**Do** honour reduced motion: rows, bars and sheen resolve instantly and the clock slows to 1Hz."
+    ],
+    "donts": [
+      "**Don't** introduce a brand hue (violet, cobalt, magenta, cyan or any other) for chrome, bands, buttons or chips; the user rejected them all.",
+      "**Don't** give the header a band, fill or shadow; it sits transparent on the ground.",
+      "**Don't** put coloured shadows or glows on cards, strips or the best line; highlights are white at low alpha or the data colour's own gradient.",
+      "**Don't** set rates or dollar values in the normal-width body style, or prose in the condensed cut.",
+      "**Don't** put the border beam anywhere but the transaction card awaiting a signature.",
+      "**Don't** let a flag colour stand alone without its label."
+    ]
+  }
+}

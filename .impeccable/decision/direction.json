@@ -1,0 +1,46 @@
+{
+  "title": "Choose YieldMax's new look",
+  "question": "The roll assigned Timing Tower. Keep it, take the alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Timing Tower",
+      "kicker": "THE ROLL",
+      "lineage": "Live race broadcast graphics: the timing tower, sector colours, flag states",
+      "thesis": "Your tokens are in a live race: every yield option is a car on the timing tower, and the best line glows purple.",
+      "palette": ["#0A0A12", "#16162A", "#8B3DFF", "#2BE37A", "#FFD23F", "#FF3B4E", "#F4F4F8"],
+      "materials": ["glossy black broadcast panels", "condensed numerals (Archivo, width axis)", "sector-colour bars"],
+      "viewport": "Shell with a violet header band; the wallet ledger becomes a timing tower where each token's options are ranked P1, P2 with gap-to-leader in APY; best rate per token flashes purple, risk shows as green, yellow or red flag chips; the idle-money sentence is the race clock, ticking up live in earnings per second.",
+      "risk": "Pushed too far it reads as a sports skin; the signature must stay in numerals, colour and motion, never chequered flags or car art.",
+      "raised": [
+        { "from": "Solana Identity (my pick)", "raise": "Takes the pick's total palette commitment: violet owns the shell header and selection, not just one accent." }
+      ]
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Solana Identity",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Solana Foundation identity program: violet-to-mint gradient, Breakpoint stage graphics",
+      "thesis": "Native to the chain: the ecosystem's own violet and mint, with yield flowing through them like current.",
+      "palette": ["#0C0A14", "#1A1530", "#9945FF", "#14F195", "#19FB9B", "#FF6B8B", "#F2EEFF"],
+      "materials": ["deep violet glass", "violet-to-mint gradient strokes", "Archivo numerals"],
+      "viewport": "Violet-tinted shell; a thin violet-to-mint current line runs along each ledger row in proportion to its APY; the idle-money sentence sits on a soft violet field with the earnings figure in mint, counting up live.",
+      "risk": "The most familiar choice: many Solana apps already wear these colours, so it reads as on-brand but not distinctive."
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": false },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The category standard",
+    "thesis": "A clean DeFi dashboard, the way top Solana apps ship it, executed impeccably.",
+    "palette": ["#0B0E14", "#151A23", "#4F8CFF", "#22C55E", "#EF4444", "#E6EAF2"],
+    "materials": ["neutral dark cards", "one blue accent", "standard tables"],
+    "viewport": "The layout a DeFi user expects: balance header, token table, side assistant.",
+    "risk": "Indistinguishable from the competition by design."
+  },
+  "steer": true
+}

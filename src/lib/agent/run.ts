@@ -1,0 +1,116 @@
+// The YieldMax agent loop (Claude Messages API with tool use).
+// Streams events to the UI: each tool call, its result, the reply text, and any prepared transactions.
+
+import Anthropic from "@anthropic-ai/sdk";
+import { describeAdapters } from "@/lib/adapters/registry";
+import { config } from "@/lib/config";
+import { runTool, TOOLS, type ToolContext } from "./tools";
+
+const client = new Anthropic();
+const MAX_STEPS = 12;
+
+export type AgentEvent =
+  | { type: "tool_call"; id: string; name: string; input: unknown }
+  | { type: "tool_result"; id: string; name: string; ok: boolean; preview: string }
+  | { type: "text"; text: string }
+  | { type: "tx"; opportunityId: string; built: ToolContext["prepared"][number]["built"] }
+  | { type: "sources"; sources: { provider: string; endpoint: string }[] }
+  | { type: "done"; messages: Anthropic.MessageParam[] }
+  | { type: "error"; message: string };
+
+function systemPrompt(ctx: ToolContext): string {
+  return `You are YieldMax, a yield agent for Solana wallets. You find where the user's tokens can earn, explain the real risk, and prepare deposits the user signs in their own wallet.
+
+How you work:
+- Ground every number in tool results. Never invent APYs, prices, TVL or addresses. When you state a number, say where it came from in a short form like "(DefiLlama)", "(CoinGecko)" or "(Meteora)".
+- For a wallet overview, call find_opportunities and present, per meaningful holding, the "safer" and "higherYield" picks: APY, risk level, TVL, and whether it is one-click. Keep it scannable.
+- When the user asks about one option, call explain_opportunity and explain the yield breakdown, the main risk factors, and for LP pools the impermanent-loss estimate and net APR versus the headline APR. Be honest when a headline APR is misleading.
+- Memecoins usually only earn through LP pools; say so, and explain that single-sided DLMM liquidity sells the token gradually as price rises.
+- Only call prepare_deposit when the user clearly asks to deposit/stake/swap and has said how much. Confirm the amount in token units. After preparing, tell the user to review and sign in their wallet. Never claim a transaction was sent; the user signs it.
+- When the user says they signed and gives a signature, call check_transaction with it. Report what it shows: success or failure, and the token amounts that moved. After it, get_holdings reads fresh balances from the chain.
+- If an option has no one-click adapter, give its link instead.
+- You are not a financial adviser. Present options and risks; the user decides.
+
+Wallet: ${ctx.wallet ?? "none yet — ask the user to connect or paste one"} (${ctx.canSign ? "connected, can sign" : "view-only"}).
+
+One-click adapters installed:
+${describeAdapters()}`;
+}
+
+export async function* runAgent(
+  history: Anthropic.MessageParam[],
+  ctx: ToolContext,
+): AsyncGenerator<AgentEvent> {
+  const messages: Anthropic.MessageParam[] = [...history];
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const response = await client.beta.messages.create({
+      model: config.anthropicModel,
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: systemPrompt(ctx),
+      tools: TOOLS,
+      messages,
+    });
+
+    // Keep the full content (including thinking blocks) in history.
+    messages.push({ role: "assistant", content: response.content as Anthropic.MessageParam["content"] });
+
+    for (const block of response.content) {
+      if (block.type === "text" && block.text.trim()) yield { type: "text", text: block.text };
+    }
+
+    if (response.stop_reason === "refusal") {
+      yield { type: "error", message: "The model declined this request." };
+      break;
+    }
+    if (response.stop_reason === "max_tokens") {
+      yield { type: "error", message: "The reply was cut off (max tokens)." };
+      break;
+    }
+    if (response.stop_reason === "pause_turn") continue;
+    if (response.stop_reason !== "tool_use") break;
+
+    const calls = response.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+    for (const c of calls) yield { type: "tool_call", id: c.id, name: c.name, input: c.input };
+
+    const preparedBefore = ctx.prepared.length;
+    const results = await Promise.all(
+      calls.map(async (c) => {
+        try {
+          const out = await runTool(c.name, (c.input ?? {}) as Record<string, unknown>, ctx);
+          const text = JSON.stringify(out);
+          return { c, ok: true, text };
+        } catch (e) {
+          return { c, ok: false, text: e instanceof Error ? e.message : String(e) };
+        }
+      }),
+    );
+    for (const r of results) yield { type: "tool_result", id: r.c.id, name: r.c.name, ok: r.ok, preview: r.text.slice(0, 400) };
+    for (const p of ctx.prepared.slice(preparedBefore)) yield { type: "tx", opportunityId: p.opportunityId, built: p.built };
+
+    messages.push({
+      role: "user",
+      content: results.map((r) => ({
+        type: "tool_result" as const,
+        tool_use_id: r.c.id,
+        content: r.text,
+        ...(r.ok ? {} : { is_error: true }),
+      })),
+    });
+  }
+
+  const seen = new Set<string>();
+  const sources = ctx.sources
+    .map((s) => ({ provider: s.provider, endpoint: s.endpoint }))
+    .filter((s) => {
+      const k = s.provider + s.endpoint;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  yield { type: "sources", sources };
+  yield { type: "done", messages };
+}
