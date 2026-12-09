@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { TxCard, type BuiltTx } from "./TxCard";
+import { readTracked, recordTracked } from "@/lib/client/tracked";
 
 type Step = { id: string; name: string; input: Record<string, unknown>; ok?: boolean; preview?: string };
 type Item =
@@ -150,7 +151,7 @@ export function AgentPanel({
       const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages, wallet, connected }),
+        body: JSON.stringify({ messages, wallet, connected, tracked: readTracked(wallet) }),
       });
       if (!res.body) throw new Error("The agent didn't respond. Try again in a moment.");
       const reader = res.body.getReader();
@@ -244,6 +245,7 @@ export function AgentPanel({
               return <Steps key={i} steps={it.steps} />;
             case "tx":
               return <TxCard key={i} built={it.built} onDone={(sigs) => {
+                    if (wallet) recordTracked(wallet, sigs[sigs.length - 1], it.built);
                     onTxSent?.();
                     send(`I signed it. Signature: ${sigs.join(", ")}`);
                   }} />;

@@ -15,7 +15,9 @@ export interface DepositParams {
 export interface TxPreview {
   summary: string; // one-line human description
   steps: string[]; // what the transaction does, in order
-  sends: { symbol: string; amount: number }[];
+  sends: { symbol: string; amount: number; mint?: string }[];
+  /** Mint the user ends up holding, when the result is a plain token (swaps). */
+  receivesMint?: string;
   receivesEstimate: { symbol: string; amount: number | null }[];
   warnings: string[];
 }
@@ -33,7 +35,9 @@ export interface Adapter {
   kind: "swap" | "lend" | "stake" | "lp";
   /** Shown to the agent automatically. Say what it can do and its limits. */
   description: string;
-  /** Can this adapter execute the opportunity? */
+  /** Optional: load lookup data (e.g. market lists) before matches() runs. Failures leave the adapter unmatched. */
+  warm?(): Promise<void>;
+  /** Can this adapter execute the opportunity? Must be synchronous; use warm() for data. */
   matches(opp: Opportunity): boolean;
   buildDeposit(p: DepositParams): Promise<BuiltTx>;
 }

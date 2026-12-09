@@ -35,6 +35,25 @@ function lowRiskEarnings(data: ScanResult) {
   return { earn, covered };
 }
 
+/** The other end of the race: each token in its highest-yield option. LP rates use the net estimate when there is one. */
+function topEarnings(data: ScanResult) {
+  let earn = 0;
+  let headline = false;
+  for (const r of data.results) {
+    const h = data.holdings.find((x) => x.mint === r.mint);
+    const best = [r.safer, r.higherYield]
+      .filter((o): o is NonNullable<typeof o> => !!o)
+      .map((o) => ({ o, rate: o.netApyEstimate ?? o.apy }))
+      .sort((a, b) => b.rate - a.rate)[0];
+    if (!h?.valueUsd || !best) continue;
+    earn += (h.valueUsd * best.rate) / 100;
+    if (best.o.kind === "lp" && best.o.netApyEstimate === null) headline = true;
+  }
+  return { earn, headline };
+}
+
+const money = (n: number) => usd(n, false).replace(/\.00$/, "");
+
 /** What the yearly rate would have earned since the page opened, ticking live. */
 function LiveClock({ perYear, reduced }: { perYear: number; reduced: boolean }) {
   const start = useRef(Date.now());
@@ -57,15 +76,29 @@ export function RaceSentence({ data, compact }: { data: ScanResult; compact?: bo
   const reduced = useReducedMotion();
   const total = data.holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
   const { earn, covered } = lowRiskEarnings(data);
+  const top = topEarnings(data);
+  // Only worth a second line when chasing yield is meaningfully more than the safe line.
+  const showTop = top.earn >= 0.01 && top.earn > earn * 1.2;
+  const topLine = showTop ? (
+    <p className={`max-w-[44ch] font-semibold text-chalk-2 ${compact ? "text-base" : "text-lg"}`}>
+      Up to <span className="font-display text-[1.3em] leading-none text-caution">{money(top.earn)}{top.headline && "*"}</span> a year if
+      you take the highest yields, at more risk.{compact && top.headline && " Pool fee rates, before impermanent loss."}
+    </p>
+  ) : null;
 
-  if (earn < 1) {
+  if (earn < 0.01) {
     return (
-      <p className="max-w-[40ch] text-[28px] leading-[1.2] font-semibold text-balance">
-        We found no low-risk yield for these tokens yet. Each row below shows what the token can do.
-      </p>
+      <div className="space-y-3">
+        <p className="max-w-[40ch] text-[28px] leading-[1.2] font-semibold text-balance">
+          We found no low-risk yield for these tokens yet. Each row below shows what the token can do.
+        </p>
+        {topLine}
+      </div>
     );
   }
-  const earnRounded = Math.round(earn);
+  // Small wallets earn cents; show them rather than rounding to $0.
+  const places = earn < 10 ? 2 : 0;
+  const earnRounded = Number(earn.toFixed(places));
   return (
     <div className="space-y-3">
       <p
@@ -75,13 +108,14 @@ export function RaceSentence({ data, compact }: { data: ScanResult; compact?: bo
         <span className="font-display text-[1.25em] leading-none whitespace-nowrap text-gain">
           $
           {reduced ? (
-            earnRounded.toLocaleString("en-US")
+            earnRounded.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places })
           ) : (
-            <NumberTicker value={earnRounded} className="tracking-normal text-gain dark:text-gain" />
+            <NumberTicker value={earnRounded} decimalPlaces={places} className="tracking-normal text-gain dark:text-gain" />
           )}
         </span>{" "}
         a year at low risk.
       </p>
+      {topLine}
       {!compact && (
         <p className="max-w-[68ch] text-sm text-chalk-2">
           Based on the safest option for each token{covered < total * 0.98 ? ` (covers ${usd(covered, false)} of it)` : ""}. Yields

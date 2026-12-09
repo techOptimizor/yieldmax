@@ -97,8 +97,9 @@ export const jupiterSwap: Adapter = {
             ? `Quote vs CoinGecko market: ${check.divergencePct >= 0 ? "+" : ""}${check.divergencePct.toFixed(2)}%`
             : "Quote not checked against market",
         ],
-        sends: [{ symbol: symbolOf(opp.inputMint, opp), amount }],
+        sends: [{ symbol: symbolOf(opp.inputMint, opp), amount, mint: opp.inputMint }],
         receivesEstimate: [{ symbol: opp.depositSymbol, amount: outAmount }],
+        receivesMint: opp.depositMint,
         warnings,
       },
     };

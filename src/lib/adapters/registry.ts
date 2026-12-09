@@ -3,11 +3,12 @@
 
 import type { Opportunity } from "@/lib/types";
 import { jupiterSwap } from "./jupiter-swap";
+import { kaminoLend } from "./kamino-lend";
 import type { Adapter } from "./types";
 
 export const ADAPTERS: Adapter[] = [
   jupiterSwap,
-  // kaminoLend,   // next
+  kaminoLend,
   // meteoraDlmm,  // next
 ];
 
@@ -17,6 +18,11 @@ export function adapterFor(opp: Opportunity): Adapter | null {
 
 export function getAdapter(id: string): Adapter | null {
   return ADAPTERS.find((a) => a.id === id) ?? null;
+}
+
+/** Let adapters load what matches() needs. Never throws: an adapter that fails to warm just matches nothing. */
+export async function warmAdapters(): Promise<void> {
+  await Promise.allSettled(ADAPTERS.map((a) => a.warm?.()));
 }
 
 /** Text block describing every installed adapter, injected into the agent's system prompt. */

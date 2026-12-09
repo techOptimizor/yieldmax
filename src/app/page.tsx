@@ -5,6 +5,7 @@ import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useCallback, useEffect, useState } from "react";
 import { AgentPanel } from "@/components/AgentPanel";
 import { Ledger, LedgerSkeleton, LiveStrip, RaceSentence, TowerPreview, TowerSkeleton } from "@/components/Ledger";
+import { Positions } from "@/components/Positions";
 import { Button } from "@/components/ui/button";
 import type { ScanResult } from "@/components/format";
 import { cn } from "@/lib/utils";
@@ -263,7 +264,10 @@ export default function Home() {
           ) : loading || !scan ? (
             <LedgerSkeleton />
           ) : (
-            <Ledger data={scan} address={viewAddr} connected={isConnected} sample={viewAddr === SAMPLE_WALLET} updatedAt={updatedAt} onRefresh={() => load(viewAddr, true)} onAsk={ask} />
+            <>
+              <Ledger data={scan} address={viewAddr} connected={isConnected} sample={viewAddr === SAMPLE_WALLET} updatedAt={updatedAt} onRefresh={() => load(viewAddr, true)} onAsk={ask} />
+              <Positions address={viewAddr} refreshKey={updatedAt} onAsk={ask} />
+            </>
           )}
         </main>
         {viewAddr && (

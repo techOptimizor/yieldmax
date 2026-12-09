@@ -1,6 +1,6 @@
 // Match wallet holdings to yield opportunities and rank them.
 
-import { adapterFor } from "@/lib/adapters/registry";
+import { adapterFor, warmAdapters } from "@/lib/adapters/registry";
 import { MINTS } from "@/lib/config";
 import { getSolanaYieldPools, llamaUrl, type LlamaPool } from "@/lib/data/defillama";
 import { getMeteoraPoolsForMint } from "@/lib/data/meteora";
@@ -20,6 +20,7 @@ function fromLlama(p: LlamaPool, h: Holding): Opportunity | null {
   if (p.project === "meteora-dlmm") return null; // Meteora comes from its own API (has pool addresses)
   const base = {
     id: `llama:${p.pool}`,
+    poolMeta: p.poolMeta,
     protocol: p.project,
     inputMint: h.mint,
     inputSymbol: h.symbol,
@@ -134,7 +135,7 @@ export function topPicks(ranked: Opportunity[]): HoldingOpportunities["picks"] {
 
 /** All opportunities per holding, ranked. */
 export async function findOpportunities(holdings: Holding[]): Promise<{ results: HoldingOpportunities[]; sources: Source[] }> {
-  const { pools, source: llamaSource } = await getSolanaYieldPools();
+  const [{ pools, source: llamaSource }] = await Promise.all([getSolanaYieldPools(), warmAdapters()]);
   const sources: Source[] = [llamaSource];
 
   const results = await Promise.all(

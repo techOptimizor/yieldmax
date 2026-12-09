@@ -11,6 +11,7 @@ import { analyzeLp } from "@/lib/engine/lp";
 import { summarize } from "@/lib/engine/opportunities";
 import { assessOpportunity, tokenFactors } from "@/lib/engine/risk";
 import { getOpportunity, invalidateWallet, scanWallet } from "@/lib/engine/store";
+import { getPositions, type TrackedTx } from "@/lib/engine/positions";
 import type { Source } from "@/lib/types";
 
 export interface ToolContext {
@@ -20,6 +21,8 @@ export interface ToolContext {
   canSign: boolean;
   /** Collected citations for this turn. */
   sources: Source[];
+  /** Transactions this browser signed through YieldMax (for PnL of tokens bought via swaps). */
+  tracked: TrackedTx[];
   /** Transactions prepared this turn, sent to the UI for signing. */
   prepared: { opportunityId: string; built: BuiltTx }[];
 }
@@ -41,11 +44,15 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "find_opportunities",
     description:
-      "Find where each holding can earn yield: lending, liquid staking, vaults and LP pools. Returns per holding a 'safer' pick (no impermanent loss) and a 'higherYield' pick, plus the next best options. Optionally filter to one token symbol or mint.",
+      "Find where each holding can earn yield: lending, liquid staking, vaults and LP pools. Returns per holding a 'safer' pick (no impermanent loss) and a 'higherYield' pick, plus the next best options by rank. Each holding has many options (often 50-100); only the top few are returned unless you use 'search'. To check a specific option the user names (a protocol, pool or staking token such as INF, JitoSOL, Kamino, Meteora), pass 'search': it looks through all of that holding's options, not just the top ones.",
     input_schema: obj(
       {
         address: { type: "string", description: "Wallet address. Omit to use the current wallet." },
-        token: { type: "string", description: "Only this token (symbol like USDC or a mint address)." },
+        token: { type: "string", description: "Only this holding: a token the wallet holds (symbol like USDC, or a mint). Not for searching options." },
+        search: {
+          type: "string",
+          description: "Search all options by name, protocol or the token you'd end up holding, e.g. 'INF', 'jito', 'kamino'. Returns every match with its rank.",
+        },
         limit: { type: "integer", description: "How many extra options per holding (default 3, max 10)." },
       },
       [],
@@ -82,6 +89,12 @@ export const TOOLS: Anthropic.Tool[] = [
       ["opportunity_id", "amount"],
     ),
     strict: true,
+  },
+  {
+    name: "get_positions",
+    description:
+      "The wallet's open yield positions and their PnL: every Kamino Lend position (found on-chain, with Kamino's own PnL, invested amount, borrows and loan-to-value) and tokens bought through YieldMax swaps such as liquid staking (value now versus simply keeping what was sent). Use for 'how are my positions doing', 'what have I earned', or after a deposit.",
+    input_schema: obj({ address: { type: "string", description: "Wallet address. Omit to use the current wallet." } }, []),
   },
   {
     name: "check_transaction",
@@ -129,6 +142,22 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const limit = Math.min(10, Math.max(0, Number(input.limit ?? 3)));
       const tok = typeof input.token === "string" ? input.token.toLowerCase() : null;
       const rows = entry.results.filter((r) => !tok || r.holding.symbol.toLowerCase() === tok || r.holding.mint.toLowerCase() === tok);
+      const q = typeof input.search === "string" ? input.search.trim().toLowerCase() : "";
+      if (q) {
+        return rows.map((r) => {
+          const hits = r.opportunities
+            .map((o, i) => ({ o, rank: i + 1 }))
+            // Match at the start of a word, so "inf" finds "Sanctum Infinity · INF" but not "Marginfi".
+            .filter(({ o }) => [o.name, o.protocol, o.depositSymbol, o.pairSymbol ?? ""].some((f) => wordStart(f, q)));
+          return {
+            holding: `${r.holding.amount} ${r.holding.symbol} ($${round(r.holding.valueUsd ?? 0)})`,
+            search: q,
+            totalOptions: r.opportunities.length,
+            matches: hits.slice(0, Math.max(limit, 5)).map(({ o, rank }) => ({ rank, ...summarize(o) })),
+            note: hits.length ? undefined : `No option for ${r.holding.symbol} matches "${q}" in DefiLlama or Meteora data.`,
+          };
+        });
+      }
       return rows.map((r) => {
         const picked = new Set([r.picks.safer?.id, r.picks.higherYield?.id]);
         return {
@@ -215,6 +244,38 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       ctx.prepared.push({ opportunityId: opp.id, built });
       return { status: "prepared — waiting for the user to sign in their wallet", adapter: adapter.id, preview: built.preview };
     }
+    case "get_positions": {
+      const w = needWallet(ctx, input.address);
+      const p = await getPositions(w, w === ctx.wallet ? ctx.tracked : []);
+      ctx.sources.push(...p.sources);
+      return {
+        wallet: w,
+        totalValueUsd: round(p.totalValueUsd),
+        totalPnlUsd: p.totalPnlUsd === null ? null : round(p.totalPnlUsd),
+        kamino: p.kamino.map((k) => ({
+          market: k.marketName,
+          type: k.kind,
+          deposits: k.deposits.map((d) => `${d.symbol} $${round(d.valueUsd)} earning ${d.supplyApy === null ? "?" : round(d.supplyApy)}%`),
+          borrows: k.borrows.map((b) => `${b.symbol} $${round(b.valueUsd)} at ${b.borrowApy === null ? "?" : round(b.borrowApy)}%`),
+          netValueUsd: round(k.netValueUsd),
+          loanToValue: k.borrows.length ? `${round(k.loanToValue * 100)}% (liquidation at ${round(k.liquidationLtv * 100)}%)` : null,
+          pnl: k.pnl
+            ? { usd: round(k.pnl.usd), sol: k.pnl.sol, investedUsd: round(k.pnl.investedUsd), partial: k.pnl.partial }
+            : "not available",
+        })),
+        boughtThroughYieldMax: p.tokens.map((t) => ({
+          token: t.symbol,
+          amount: t.amount,
+          valueUsd: t.valueUsd === null ? null : round(t.valueUsd),
+          sent: `${t.sent.amount} ${t.sent.symbol}`,
+          worthNowIn: t.valueInSent === null ? null : `${t.valueInSent} ${t.sent.symbol}`,
+          pnlVsKeeping: t.pnlInSent === null ? null : `${t.pnlInSent} ${t.sent.symbol} ($${round(t.pnlUsd ?? 0)})`,
+          openedAt: t.openedAt,
+        })),
+        notes: p.notes,
+      };
+    }
+
     case "check_transaction": {
       const sig = String(input.signature).trim();
       if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(sig)) throw new Error("That doesn't look like a Solana transaction signature.");
@@ -251,3 +312,13 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
+
+function wordStart(field: string, q: string): boolean {
+  const f = field.toLowerCase();
+  let i = f.indexOf(q);
+  while (i !== -1) {
+    if (i === 0 || !/[a-z0-9]/.test(f[i - 1])) return true;
+    i = f.indexOf(q, i + 1);
+  }
+  return false;
+}

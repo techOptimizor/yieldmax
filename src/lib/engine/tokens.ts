@@ -14,6 +14,7 @@ export const LSTS: Lst[] = [
   { symbol: "bSOL", mint: "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1", projects: ["blazestake"] },
   { symbol: "INF", mint: "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm", projects: ["sanctum-infinity"] },
   { symbol: "hSOL", mint: "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A", projects: ["helius-staked-sol"] },
+  { symbol: "hyloSOL", mint: "hy1oXYgrBW6PVcJ4s6s2FKavRdwgWTXdfE69AxT7kPT", projects: ["hylo-lsts"] }, // Jupiter-verified, checked 2026-12-09
 ];
 
 export function lstForProject(project: string): Lst | undefined {

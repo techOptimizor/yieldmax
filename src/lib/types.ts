@@ -2,7 +2,7 @@
 
 /** Where a number came from, so the agent and UI can cite it. */
 export interface Source {
-  provider: "CoinGecko" | "DefiLlama" | "Meteora" | "Jupiter" | "Solana RPC";
+  provider: "CoinGecko" | "DefiLlama" | "Meteora" | "Jupiter" | "Kamino" | "Solana RPC";
   endpoint: string; // path only, never includes keys
   fetchedAt: string; // ISO time
 }
@@ -37,6 +37,8 @@ export interface Opportunity {
   pairMint?: string;
   pairSymbol?: string;
   poolAddress?: string;
+  /** DefiLlama pool label, e.g. the Kamino market name ("SOL/BTC Market") or vault name. */
+  poolMeta?: string | null;
   tvlUsd: number;
   apy: number; // headline APY %
   apyBase: number | null;
