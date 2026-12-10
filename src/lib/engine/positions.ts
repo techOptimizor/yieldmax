@@ -5,6 +5,7 @@
 
 import { PublicKey } from "@solana/web3.js";
 import { getTokensMulti } from "@/lib/data/coingecko";
+import { getMeteoraPositions, type MeteoraPosition } from "@/lib/data/dlmm";
 import { getKaminoPositions, type KaminoPosition } from "@/lib/data/kamino";
 import { connection } from "@/lib/data/wallet";
 import type { Source } from "@/lib/types";
@@ -39,6 +40,7 @@ export interface TokenPosition {
 export interface Positions {
   wallet: string;
   kamino: KaminoPosition[];
+  meteora: MeteoraPosition[];
   tokens: TokenPosition[];
   totalValueUsd: number;
   totalPnlUsd: number | null;
@@ -113,24 +115,31 @@ async function tokenPositions(owner: string, tracked: TrackedTx[]): Promise<{ to
 }
 
 export async function getPositions(owner: string, tracked: TrackedTx[] = []): Promise<Positions> {
-  const [k, t] = await Promise.all([
+  const [k, m, t] = await Promise.all([
     getKaminoPositions(owner).catch((e: Error) => ({ positions: [] as KaminoPosition[], sources: [] as Source[], error: e.message })),
+    getMeteoraPositions(owner).catch((e: Error) => ({ positions: [] as MeteoraPosition[], sources: [] as Source[], error: e.message })),
     tokenPositions(owner, tracked),
   ]);
   const notes = [...t.notes];
   if ("error" in k) notes.push(`Kamino positions couldn't be read: ${k.error}`);
+  if ("error" in m) notes.push(`Meteora positions couldn't be read: ${m.error}`);
+  if (m.positions.length) notes.push("Meteora PnL isn't shown: the position doesn't record what it started with. Unclaimed fees are what it has earned so far.");
   if (k.positions.some((p) => p.pnl?.partial)) notes.push("Kamino marks some PnL as partial (fees estimated).");
 
-  const totalValueUsd = k.positions.reduce((s, p) => s + p.netValueUsd, 0) + t.tokens.reduce((s, x) => s + (x.valueUsd ?? 0), 0);
+  const totalValueUsd =
+    k.positions.reduce((s, p) => s + p.netValueUsd, 0) +
+    m.positions.reduce((s, p) => s + (p.valueUsd ?? 0) + (p.feesUsd ?? 0), 0) +
+    t.tokens.reduce((s, x) => s + (x.valueUsd ?? 0), 0);
   const pnls = [...k.positions.map((p) => p.pnl?.usd ?? null), ...t.tokens.map((x) => x.pnlUsd)].filter((x): x is number => x !== null);
   return {
     wallet: owner,
     kamino: k.positions,
+    meteora: m.positions,
     tokens: t.tokens,
     totalValueUsd,
     totalPnlUsd: pnls.length ? pnls.reduce((a, b) => a + b, 0) : null,
     notes,
-    sources: [...k.sources, ...t.sources, ...(t.tokens.length ? [{ provider: "Solana RPC" as const, endpoint: "getTransaction", fetchedAt: now() }] : [])].filter(
+    sources: [...k.sources, ...m.sources, ...t.sources, ...(t.tokens.length ? [{ provider: "Solana RPC" as const, endpoint: "getTransaction", fetchedAt: now() }] : [])].filter(
       (s, i, a) => a.findIndex((x) => x.endpoint === s.endpoint) === i,
     ),
   };

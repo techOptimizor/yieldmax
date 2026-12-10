@@ -1,17 +1,29 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentPanel } from "@/components/AgentPanel";
-import { Ledger, LedgerSkeleton, LiveStrip, RaceSentence, TowerPreview, TowerSkeleton } from "@/components/Ledger";
-import { Positions } from "@/components/Positions";
+import { HeroCarousel, Ledger, LedgerSkeleton, TowerPreview, TowerSkeleton } from "@/components/Ledger";
+import { PositionsButton, usePositions } from "@/components/Positions";
 import { Button } from "@/components/ui/button";
 import type { ScanResult } from "@/components/format";
 import { cn } from "@/lib/utils";
 
+// The wallet button reads the installed wallet in the browser, so the server can't render it to match.
+const WalletMultiButtonBase = dynamic(() => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton), {
+  ssr: false,
+  loading: () => <span className="inline-block h-9 w-36 rounded-md bg-panel" aria-hidden />,
+});
+
 const SAMPLE_WALLET = process.env.NEXT_PUBLIC_SAMPLE_WALLET ?? "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY";
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** "Connect wallet" before connecting; the wallet's own address menu after. */
+function WalletButton() {
+  const { publicKey } = useWallet();
+  return <WalletMultiButtonBase>{publicKey ? undefined : "Connect wallet"}</WalletMultiButtonBase>;
+}
 
 function AddressForm({ onView, large, onBand }: { onView: (addr: string) => void; large?: boolean; onBand?: boolean }) {
   const [value, setValue] = useState("");
@@ -102,7 +114,7 @@ function Landing({ onView }: { onView: (addr: string) => void }) {
   return (
     <div className="mx-auto grid max-w-7xl gap-12 px-6 py-10 sm:py-16 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-14">
       <div className="flex flex-col gap-6">
-        <h1 className="font-display-wide text-[clamp(32px,4.2vw,56px)] leading-[1.02] text-balance">
+        <h1 className="hero-figure text-[clamp(38px,5vw,68px)] leading-[0.98] text-balance">
           Find where every token in your wallet can <span className="text-gain">earn</span>, and what it costs you in{" "}
           <span className="text-caution">risk</span>.
         </h1>
@@ -110,11 +122,9 @@ function Landing({ onView }: { onView: (addr: string) => void }) {
           <div className="space-y-2 lg:hidden">
             <SampleChip />
             {data ? (
-              <div className="gloss-panel overflow-hidden rounded-lg border border-rule">
-                <LiveStrip data={data} />
-              </div>
+              <HeroCarousel data={data} compact />
             ) : (
-              <div className="h-16 animate-pulse rounded-lg bg-panel-2" aria-busy="true" />
+              <div className="h-56 animate-pulse rounded-2xl bg-panel-2" aria-busy="true" />
             )}
           </div>
         )}
@@ -124,7 +134,7 @@ function Landing({ onView }: { onView: (addr: string) => void }) {
         </p>
         <AddressForm onView={onView} large />
         <div className="flex flex-wrap items-center gap-3">
-          <WalletMultiButton>Connect wallet</WalletMultiButton>
+          <WalletButton />
           <Button size="lg" onClick={() => onView(SAMPLE_WALLET)} className="h-9 bg-panel-2 px-4 text-chalk hover:bg-best">
             Try a sample wallet
           </Button>
@@ -138,11 +148,14 @@ function Landing({ onView }: { onView: (addr: string) => void }) {
           </div>
           {data ? (
             <>
-              <RaceSentence data={data} compact />
-              <TowerPreview data={data} rows={3} stripDesktopOnly />
+              <HeroCarousel data={data} compact />
+              <TowerPreview data={data} rows={3} />
             </>
           ) : (
-            <TowerSkeleton rows={3} />
+            <>
+              <div className="h-60 animate-pulse rounded-2xl bg-panel-2" aria-busy="true" />
+              <TowerSkeleton rows={3} />
+            </>
           )}
           <button onClick={() => onView(SAMPLE_WALLET)} className="text-sm text-chalk-2 underline underline-offset-4 hover:text-chalk">
             Open the full sample wallet
@@ -181,28 +194,37 @@ export default function Home() {
     if (connectedAddr) setViewAddr(connectedAddr);
   }, [connectedAddr]);
 
+  // Only the latest scan may land: when the view switches wallets mid-scan (say, a wallet auto-connects
+  // while a pasted address is loading), the older result must not show under the new wallet.
+  const latest = useRef(0);
   const load = useCallback(async (addr: string, force = false) => {
+    const id = ++latest.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`/api/scan?address=${addr}${force ? "&force=1" : ""}`);
       const json = await res.json();
+      if (id !== latest.current) return;
       if (!res.ok) throw new Error(json.error ?? "The scan failed.");
       setScan(json);
       setUpdatedAt(Date.now());
     } catch (e) {
+      if (id !== latest.current) return;
       setScan(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // Clear the old wallet's numbers so they never sit under the new wallet's name while it loads.
+    setScan(null);
     if (viewAddr) void load(viewAddr);
   }, [viewAddr, load]);
 
   const isConnected = !!connectedAddr && viewAddr === connectedAddr;
+  const positions = usePositions(viewAddr ?? "", updatedAt);
   const ask = (q: string) => {
     setPending(q);
     setTab("agent");
@@ -222,12 +244,13 @@ export default function Home() {
           <span className="size-2 rounded-full bg-gain shadow-[0_0_0_3px_rgba(43,227,122,0.25)]" aria-hidden />
           YieldMax
         </button>
-        <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
+        <div className="order-last flex w-full items-start gap-2 sm:order-none sm:w-auto sm:max-w-xl sm:flex-1">
           {viewAddr && <AddressForm onView={setViewAddr} onBand />}
+          {viewAddr && <PositionsButton state={positions} onAsk={ask} />}
         </div>
         {viewAddr && (
           <div className="ml-auto">
-            <WalletMultiButton>Connect wallet</WalletMultiButton>
+            <WalletButton />
           </div>
         )}
       </header>
@@ -266,7 +289,6 @@ export default function Home() {
           ) : (
             <>
               <Ledger data={scan} address={viewAddr} connected={isConnected} sample={viewAddr === SAMPLE_WALLET} updatedAt={updatedAt} onRefresh={() => load(viewAddr, true)} onAsk={ask} />
-              <Positions address={viewAddr} refreshKey={updatedAt} onAsk={ask} />
             </>
           )}
         </main>

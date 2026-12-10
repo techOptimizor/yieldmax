@@ -144,7 +144,8 @@ export async function findOpportunities(holdings: Holding[]): Promise<{ results:
       fromL.forEach((o) => o.sources.push(llamaSource));
       const met = await meteoraFor(h);
       if (met.source) sources.push(met.source);
-      const all = [...fromL, ...met.opps];
+      // An option that pays nothing isn't an option (e.g. a lending market at 0.00%).
+      const all = [...fromL, ...met.opps].filter((o) => o.apy >= 0.01);
       for (const o of all) {
         o.risk = quickAssess(o);
         o.adapterId = adapterFor(o)?.id ?? null;

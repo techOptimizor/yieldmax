@@ -1,9 +1,9 @@
 // Agent tools. They are generic: adapters are discovered from the registry at runtime.
 
 import type Anthropic from "@anthropic-ai/sdk";
-import { ADAPTERS, adapterFor } from "@/lib/adapters/registry";
-import type { BuiltTx } from "@/lib/adapters/types";
-import { config } from "@/lib/config";
+import { ADAPTERS } from "@/lib/adapters/registry";
+import { prepareDeposit } from "@/lib/adapters/build";
+import type { BuiltTx, DepositOptions } from "@/lib/adapters/types";
 import { getLiquidityEvents, getPoolsMulti, getTokenSecurity } from "@/lib/data/coingecko";
 import { connection, isValidAddress } from "@/lib/data/wallet";
 import { getTokensMulti } from "@/lib/data/coingecko";
@@ -11,6 +11,7 @@ import { analyzeLp } from "@/lib/engine/lp";
 import { summarize } from "@/lib/engine/opportunities";
 import { assessOpportunity, tokenFactors } from "@/lib/engine/risk";
 import { getOpportunity, invalidateWallet, scanWallet } from "@/lib/engine/store";
+import { getTokenContext } from "@/lib/engine/token-context";
 import { getPositions, type TrackedTx } from "@/lib/engine/positions";
 import type { Source } from "@/lib/types";
 
@@ -80,21 +81,39 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "prepare_deposit",
     description:
-      "Build an unsigned transaction for an opportunity, using the matching adapter. The user reviews and signs it in their wallet; you never sign. Only works when the wallet is connected and the opportunity has a one-click adapter. Amount is in units of the token the user holds (inputSymbol).",
+      "Build an unsigned transaction for an opportunity, using the matching adapter. The user reviews and signs it in their wallet; you never sign. Only works when the wallet is connected and the opportunity has a one-click adapter. Amount is in units of the token the user holds (inputSymbol). For Meteora DLMM pools, `shape`, `width` and `horizon_days` shape the position; the adapter backtests ranges and may pick a better pool of the same pair, and the preview says why.",
     input_schema: obj(
       {
         opportunity_id: { type: "string" },
         amount: { type: "number", description: "Amount of the held token to use, in token units (not USD)." },
+        shape: {
+          type: "string",
+          enum: ["balanced", "one-sided"],
+          description: "LP only. balanced (default): swap about half into the pair token and earn fees around the current price. one-sided: deposit only the held token beside the price, for users who want to sell into a rise or buy dips.",
+        },
+        width: { type: "string", enum: ["auto", "narrow", "default", "wide"], description: "LP only. auto (default) lets the backtest choose." },
+        horizon_days: { type: "number", description: "LP only. How long the user plans to stay in, in days (default 7)." },
       },
       ["opportunity_id", "amount"],
     ),
-    strict: true,
   },
   {
     name: "get_positions",
     description:
-      "The wallet's open yield positions and their PnL: every Kamino Lend position (found on-chain, with Kamino's own PnL, invested amount, borrows and loan-to-value) and tokens bought through YieldMax swaps such as liquid staking (value now versus simply keeping what was sent). Use for 'how are my positions doing', 'what have I earned', or after a deposit.",
+      "The wallet's open yield positions and their PnL: every Kamino Lend position (found on-chain, with Kamino's own PnL, invested amount, borrows and loan-to-value), every Meteora DLMM position (value, unclaimed fees, range and whether it is in range) and tokens bought through YieldMax swaps such as liquid staking (value now versus simply keeping what was sent). Use for 'how are my positions doing', 'what have I earned', or after a deposit.",
     input_schema: obj({ address: { type: "string", description: "Wallet address. Omit to use the current wallet." } }, []),
+  },
+  {
+    name: "get_token_context",
+    description:
+      "Fresh CoinGecko news for a token (or both tokens of an LP opportunity), each headline tagged as a scheduled high-impact event, exploit/depeg, delisting, listing or routine, plus the LP pool's on-chain buys/sells over 1h/6h/24h. Use when the user asks about news, sentiment or whether now is a good time, and to explain a news-based range adjustment. This is context, not a forecast: never predict price direction from it.",
+    input_schema: obj(
+      {
+        opportunity_id: { type: "string", description: "An LP opportunity id: covers both tokens and the pool's order flow." },
+        mint: { type: "string", description: "Or a single token mint." },
+      },
+      [],
+    ),
   },
   {
     name: "check_transaction",
@@ -228,21 +247,24 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     case "prepare_deposit": {
       const w = needWallet(ctx);
       if (!ctx.canSign) throw new Error("This wallet is view-only (pasted address). Ask the user to connect it to deposit.");
-      const found = await getOpportunity(w, String(input.opportunity_id));
-      if (!found) throw new Error("Unknown opportunity id. Call find_opportunities first.");
-      const { opp, holding } = found;
-      const adapter = adapterFor(opp);
-      if (!adapter) throw new Error(`No one-click adapter for ${opp.protocol}. Give the user the link instead: ${opp.url ?? "n/a"}`);
-      const amount = Number(input.amount);
-      if (!(amount > 0)) throw new Error("Amount must be positive.");
-      if (amount > holding.amount) throw new Error(`Wallet only holds ${holding.amount} ${holding.symbol}.`);
-      const usd = (holding.priceUsd ?? 0) * amount;
-      if (usd > config.maxDepositUsd) throw new Error(`Amount is $${round(usd)}, above the $${config.maxDepositUsd} safety limit.`);
-      if (holding.symbol === "SOL" && holding.amount - amount < 0.01)
-        throw new Error("Leave at least 0.01 SOL for transaction fees.");
-      const built = await adapter.buildDeposit({ opportunity: opp, owner: w, amount, inputDecimals: holding.decimals });
-      ctx.prepared.push({ opportunityId: opp.id, built });
-      return { status: "prepared — waiting for the user to sign in their wallet", adapter: adapter.id, preview: built.preview };
+      const opportunityId = String(input.opportunity_id);
+      const built = await prepareDeposit({
+        opportunityId,
+        owner: w,
+        amount: Number(input.amount),
+        options: {
+          shape: input.shape as DepositOptions["shape"],
+          width: input.width as DepositOptions["width"],
+          horizonDays: typeof input.horizon_days === "number" ? input.horizon_days : undefined,
+        },
+      });
+      ctx.prepared.push({ opportunityId, built });
+      return {
+        status: "prepared — waiting for the user to sign in their wallet",
+        adapter: built.adapterId,
+        transactionsToSign: built.steps,
+        preview: built.preview,
+      };
     }
     case "get_positions": {
       const w = needWallet(ctx, input.address);
@@ -263,6 +285,16 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
             ? { usd: round(k.pnl.usd), sol: k.pnl.sol, investedUsd: round(k.pnl.investedUsd), partial: k.pnl.partial }
             : "not available",
         })),
+        meteora: p.meteora.map((m) => ({
+          pair: `${m.x.symbol}-${m.y.symbol}`,
+          holding: `${m.x.amount} ${m.x.symbol} + ${m.y.amount} ${m.y.symbol}`,
+          valueUsd: m.valueUsd === null ? null : round(m.valueUsd),
+          unclaimedFeesUsd: m.feesUsd === null ? null : round(m.feesUsd),
+          range: `${m.lowerPrice} to ${m.upperPrice} ${m.y.symbol} per ${m.x.symbol} (${m.bins} bins)`,
+          currentPrice: m.price,
+          inRange: m.inRange ? "yes, earning fees" : "no: not earning fees until the price returns, or the user moves it on Meteora",
+          manage: `https://app.meteora.ag/dlmm/${m.pool}`,
+        })),
         boughtThroughYieldMax: p.tokens.map((t) => ({
           token: t.symbol,
           amount: t.amount,
@@ -273,6 +305,32 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
           openedAt: t.openedAt,
         })),
         notes: p.notes,
+      };
+    }
+
+    case "get_token_context": {
+      let tokens: { mint: string; symbol: string }[];
+      let pool: string | undefined;
+      if (input.opportunity_id) {
+        const w = needWallet(ctx);
+        const found = await getOpportunity(w, String(input.opportunity_id));
+        if (!found) throw new Error("Unknown opportunity id. Call find_opportunities first.");
+        const o = found.opp;
+        tokens = [{ mint: o.depositMint || o.inputMint, symbol: o.depositSymbol || o.inputSymbol }];
+        if (o.pairMint) tokens.push({ mint: o.pairMint, symbol: o.pairSymbol ?? "pair token" });
+        pool = o.poolAddress;
+      } else if (typeof input.mint === "string" && isValidAddress(input.mint)) {
+        const { tokens: t } = await getTokensMulti([input.mint]);
+        tokens = [{ mint: input.mint, symbol: t.get(input.mint)?.symbol ?? input.mint.slice(0, 4) }];
+      } else throw new Error("Give an opportunity_id or a token mint.");
+      const c = await getTokenContext(tokens, pool);
+      ctx.sources.push(...c.sources);
+      return {
+        verdict: c.verdict,
+        meaning: { block: "a fresh exploit, depeg or delisting: YieldMax refuses LP deposits", widen: "a scheduled high-impact event: LP ranges are widened one step", none: "no news-based adjustment" }[c.verdict],
+        notes: c.notes,
+        headlines: c.tokens.flatMap((t) => t.headlines.map((h) => ({ token: t.symbol, title: h.title, source: h.source, hoursAgo: h.hoursAgo, type: h.type, aboutToken: h.aboutToken, why: h.why }))),
+        flow: c.flow,
       };
     }
 

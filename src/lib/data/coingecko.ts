@@ -190,9 +190,12 @@ export async function getPoolOhlcv(
   timeframe: "day" | "hour" = "day",
   limit = 30,
   aggregate = 1,
+  /** Which token's price to return (default: the pool's base token), and in USD or in the pool's other token. */
+  opts: { token?: string; currency?: "usd" | "token" } = {},
 ): Promise<{ candles: number[][]; source: Source }> {
+  const unit = `currency=${opts.currency ?? "usd"}${opts.token ? `&token=${opts.token}` : ""}`;
   const { data, source } = await cg<{ data: { attributes: { ohlcv_list: number[][] } } }>(
-    `/onchain/networks/${NETWORK}/pools/${pool}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=${limit}&currency=usd`,
+    `/onchain/networks/${NETWORK}/pools/${pool}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=${limit}&${unit}`,
     10 * 60_000,
   );
   // API returns newest first; return oldest first.
@@ -221,4 +224,68 @@ export async function getLiquidityEvents(
   } catch {
     return null;
   }
+}
+
+// ---------- Order flow and news (used to size LP ranges) ----------
+
+export interface FlowWindow {
+  buys: number;
+  sells: number;
+  buyers: number;
+  sellers: number;
+  volumeUsd: number | null;
+  priceChangePct: number | null;
+}
+
+/** Buys, sells and volume for one pool over 1h / 6h / 24h. On-chain, so it covers every token. */
+export async function getPoolFlow(pool: string): Promise<{ flow: Record<"h1" | "h6" | "h24", FlowWindow>; source: Source }> {
+  const { data, source } = await cg<JsonApi<Record<string, unknown>>>(`/onchain/networks/${NETWORK}/pools/${pool}`, 60_000);
+  const a = data.data.attributes;
+  const tx = (a.transactions ?? {}) as Record<string, { buys?: number; sells?: number; buyers?: number; sellers?: number }>;
+  const vol = (a.volume_usd ?? {}) as Record<string, string>;
+  const chg = (a.price_change_percentage ?? {}) as Record<string, string>;
+  const w = (k: "h1" | "h6" | "h24"): FlowWindow => ({
+    buys: tx[k]?.buys ?? 0,
+    sells: tx[k]?.sells ?? 0,
+    buyers: tx[k]?.buyers ?? 0,
+    sellers: tx[k]?.sellers ?? 0,
+    volumeUsd: num(vol[k]),
+    priceChangePct: num(chg[k]),
+  });
+  return { flow: { h1: w("h1"), h6: w("h6"), h24: w("h24") }, source };
+}
+
+/** CoinGecko coin id for a Solana mint, or null if CoinGecko doesn't list it. */
+export async function getCoinId(mint: string): Promise<string | null> {
+  try {
+    const { data } = await cg<JsonApi<{ coingecko_coin_id?: string | null }>>(`/onchain/networks/${NETWORK}/tokens/${mint}/info`, 24 * 3600_000);
+    return data.data.attributes.coingecko_coin_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export interface NewsItem {
+  title: string;
+  source: string;
+  postedAt: string;
+  url: string;
+  relatedCoinIds: string[];
+}
+
+/** The latest headlines CoinGecko links to a coin (up to 10, headline only). */
+export async function getCoinNews(coinId: string): Promise<{ news: NewsItem[]; source: Source }> {
+  const { data, source } = await cg<
+    { title: string; url: string; source_name: string; posted_at: string; related_coin_ids?: string[] }[]
+  >(`/news?coin_id=${encodeURIComponent(coinId)}`, 15 * 60_000);
+  return {
+    news: (Array.isArray(data) ? data : []).map((n) => ({
+      title: n.title,
+      source: n.source_name,
+      postedAt: n.posted_at,
+      url: n.url,
+      relatedCoinIds: n.related_coin_ids ?? [],
+    })),
+    source,
+  };
 }

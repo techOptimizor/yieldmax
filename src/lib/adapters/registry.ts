@@ -4,12 +4,13 @@
 import type { Opportunity } from "@/lib/types";
 import { jupiterSwap } from "./jupiter-swap";
 import { kaminoLend } from "./kamino-lend";
+import { meteoraDlmm } from "./meteora-dlmm";
 import type { Adapter } from "./types";
 
 export const ADAPTERS: Adapter[] = [
   jupiterSwap,
   kaminoLend,
-  // meteoraDlmm,  // next
+  meteoraDlmm,
 ];
 
 export function adapterFor(opp: Opportunity): Adapter | null {

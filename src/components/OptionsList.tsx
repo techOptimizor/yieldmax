@@ -82,7 +82,7 @@ export function OptionsList({
           ? `Best ${state.options.length} of ${state.total} options for ${symbol}, ranked by yield after risk.`
           : `${state.total} ${state.total === 1 ? "option" : "options"} for ${symbol}, ranked by yield after risk.`}
       </p>
-      <ul className="divide-y divide-rule/70">
+      <ul className="divide-y divide-rule/70 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] @3xl:gap-x-8">
         {state.options.map((o, i) => {
           const { title, detail } = splitName(o);
           const rate = o.netApyEstimate ?? o.apy;
@@ -90,7 +90,7 @@ export function OptionsList({
           const gap = i === 0 || !lead ? null : rate - (lead.netApyEstimate ?? lead.apy);
           const oneClick = o.oneClick.startsWith("yes");
           return (
-            <li key={o.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 py-3 @3xl:grid-cols-[minmax(0,2fr)_7rem_6rem_minmax(0,1fr)_auto] @3xl:items-center">
+            <li key={o.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 py-3 @3xl:col-span-5 @3xl:grid-cols-subgrid @3xl:gap-x-8 @3xl:items-center">
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   className={`cut-chip font-display mt-0.5 inline-flex h-6 w-9 shrink-0 items-center justify-center text-xs ${i === 0 ? "bg-gain text-ink" : "bg-best text-chalk"}`}
@@ -118,6 +118,8 @@ export function OptionsList({
                 <Button size="sm" variant="ghost" onClick={() => onAsk(`Explain ${title} (${detail}) for my ${symbol}: real yield and risk. Opportunity id: ${o.id}`)}>
                   Explain
                 </Button>
+                {/* A fixed-width slot, so "Explain" lines up whether the row has Deposit or an Open link. */}
+                <span className="inline-flex justify-end @3xl:min-w-[10rem]">
                 {oneClick ? (
                   <Button size="sm" onClick={() => onAsk(`I want to deposit my ${symbol} into ${title}. Opportunity id: ${o.id}. Ask me how much if I haven't said.`)}>
                     Deposit
@@ -134,6 +136,7 @@ export function OptionsList({
                     </a>
                   )
                 )}
+                </span>
               </div>
             </li>
           );

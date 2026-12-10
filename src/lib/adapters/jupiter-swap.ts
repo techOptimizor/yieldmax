@@ -89,6 +89,7 @@ export const jupiterSwap: Adapter = {
     return {
       adapterId: "jupiter-swap",
       transactions: [tx],
+      steps: 1,
       preview: {
         summary: `Swap ${amount} ${symbolOf(opp.inputMint, opp)} → ${opp.depositSymbol} via Jupiter`,
         steps: [

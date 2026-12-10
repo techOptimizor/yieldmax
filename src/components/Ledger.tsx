@@ -1,9 +1,10 @@
 "use client";
 
 import { ChevronDown, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 import { OptionsList } from "./OptionsList";
 import { RiskMark } from "./RiskMark";
 import { amount, pct, shortAddr, splitName, usd, type OppSummary, type ScanResult } from "./format";
@@ -33,6 +34,16 @@ function lowRiskEarnings(data: ScanResult) {
     covered += h.valueUsd;
   }
   return { earn, covered };
+}
+
+/** Wallet value that has somewhere to earn: tokens with no yield option at all (often illiquid, oddly priced) are left out. */
+function earnableTotal(data: ScanResult) {
+  let total = 0;
+  for (const r of data.results) {
+    if (!r.safer && !r.higherYield) continue;
+    total += data.holdings.find((x) => x.mint === r.mint)?.valueUsd ?? 0;
+  }
+  return total;
 }
 
 /** The other end of the race: each token in its highest-yield option. LP rates use the net estimate when there is one. */
@@ -74,7 +85,7 @@ function LiveClock({ perYear, reduced }: { perYear: number; reduced: boolean }) 
 /** The idle-money sentence: what the wallet could earn a year at low risk. */
 export function RaceSentence({ data, compact }: { data: ScanResult; compact?: boolean }) {
   const reduced = useReducedMotion();
-  const total = data.holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
+  const total = earnableTotal(data);
   const { earn, covered } = lowRiskEarnings(data);
   const top = topEarnings(data);
   // Only worth a second line when chasing yield is meaningfully more than the safe line.
@@ -375,7 +386,7 @@ export function Ledger({
         </button>
       </div>
 
-      <RaceSentence data={data} />
+      <HeroCarousel data={data} onAsk={onAsk} />
 
       <div className="gloss-panel overflow-hidden rounded-lg border border-rule">
         <LiveStrip data={data} />
@@ -453,5 +464,223 @@ export function TowerSkeleton({ rows = 3 }: { rows?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/* ---------- Hero: the scoreboard card that slides between what the wallet could earn ---------- */
+
+type Frame = {
+  key: string;
+  tab: string;
+  tone: "gain" | "caution" | "neutral";
+  amount?: { value: number; places: number; prefix?: string; unit?: string; suffix?: string };
+  body: React.ReactNode;
+  foot?: React.ReactNode;
+  action?: { label: string; ask: string };
+};
+
+const FRAME_MS = 6500;
+
+const TONE: Record<Frame["tone"], { glow: string; ink: string; bar: string }> = {
+  gain: { glow: "hero-gain", ink: "text-gain", bar: "bg-gain" },
+  caution: { glow: "hero-caution", ink: "text-caution", bar: "bg-caution" },
+  neutral: { glow: "hero-neutral", ink: "text-chalk", bar: "bg-chalk" },
+};
+
+function frames(data: ScanResult, compact: boolean): Frame[] {
+  const total = earnableTotal(data);
+  const { earn, covered } = lowRiskEarnings(data);
+  const top = topEarnings(data);
+  const out: Frame[] = [];
+  const places = (n: number) => (n < 10 ? 2 : 0);
+
+  if (earn >= 0.01) {
+    out.push({
+      key: "low",
+      tab: "Low risk",
+      tone: "gain",
+      amount: { value: Number(earn.toFixed(places(earn))), places: places(earn), suffix: "a year" },
+      body: (
+        <>
+          {compact ? "This" : "Your"} {usd(total, false)} could earn this at low risk, about {money(earn / 12)} a month.
+        </>
+      ),
+      foot: `Safest option for each token${covered < total * 0.98 ? `, covering ${usd(covered, false)} of it` : ""}.${data.holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0) > total * 1.01 ? " Tokens with no yield options aren't counted." : ""} Yields from DefiLlama and Meteora, prices and risk from CoinGecko.`,
+    });
+  }
+  if (top.earn >= 0.01 && top.earn > earn * 1.2) {
+    out.push({
+      key: "top",
+      tab: "Highest yield",
+      tone: "caution",
+      amount: { value: Number(top.earn.toFixed(places(top.earn))), places: places(top.earn), suffix: top.headline ? "a year*" : "a year" },
+      body: <>If every token went to its highest yield. More risk: smaller pools, price swings and impermanent loss.</>,
+      foot: top.headline ? "* Some pools only show a headline fee rate, before impermanent loss." : undefined,
+    });
+  }
+
+  // The single biggest move: the largest holding's safer option.
+  const pick = data.results
+    .map((r) => ({ r, h: data.holdings.find((x) => x.mint === r.mint) }))
+    .filter((x) => x.r.safer && x.h?.valueUsd)
+    .sort((a, b) => (b.h!.valueUsd ?? 0) - (a.h!.valueUsd ?? 0))[0];
+  if (pick?.r.safer && pick.h) {
+    const o = pick.r.safer;
+    const { title } = splitName(o);
+    out.push({
+      key: "pick",
+      tab: "Best first move",
+      tone: "neutral",
+      amount: { value: Number((o.netApyEstimate ?? o.apy).toFixed(2)), places: 2, prefix: "", unit: "%", suffix: "APY" },
+      body: (
+        <>
+          Put your {amount(pick.h.amount)} {pick.h.symbol} in {title}. {o.risk ? `${o.risk.level[0].toUpperCase()}${o.risk.level.slice(1).replace("-", " ")} risk` : "Unrated risk"},{" "}
+          {usd(o.tvlUsd)} deposited there{o.oneClick ? ", one click to deposit" : ""}.
+        </>
+      ),
+      action: { label: `Ask the agent about ${title}`, ask: `Tell me about putting my ${pick.h.symbol} into ${o.name}. What are the risks?` },
+    });
+  }
+
+  if (!out.length) {
+    out.push({
+      key: "none",
+      tab: "Your wallet",
+      tone: "neutral",
+      body: <>We found no low-risk yield for these tokens yet. The table below shows what each token can do.</>,
+    });
+  }
+  return out;
+}
+
+/** Short money for a spine, e.g. $6.3k. */
+function spineFigure(f: Frame): string | null {
+  if (!f.amount) return null;
+  const v = f.amount.value;
+  if (f.amount.unit === "%") return `${v.toFixed(v >= 10 ? 1 : 2)}%`;
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+  if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
+  if (v >= 1e3) return `$${(v / 1e3).toFixed(1)}k`;
+  return `$${v.toFixed(v < 10 ? 2 : 0)}`;
+}
+
+/**
+ * The hero: views stand side by side like book spines on a glass shelf.
+ * One is pulled open; the others stay as narrow spines with their name running up them.
+ */
+export function HeroCarousel({ data, compact = false, onAsk }: { data: ScanResult; compact?: boolean; onAsk?: (q: string) => void }) {
+  const reduced = useReducedMotion();
+  const list = frames(data, compact);
+  const n = list.length;
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const swipe = useRef<number | null>(null);
+  const uid = useId();
+  const at = Math.min(i, n - 1);
+  const auto = n > 1 && !reduced;
+  const go = (to: number) => setI(((to % n) + n) % n);
+  const tone = list[at].tone;
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="What this wallet could earn"
+      className={cn("hero-glass hero-shelf @container relative isolate rounded-[28px] p-2", compact && "hero-shelf-compact", TONE[tone].glow)}
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHold(false)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") go(at + 1);
+        else if (e.key === "ArrowLeft") go(at - 1);
+      }}
+      onPointerDown={(e) => (swipe.current = e.clientX)}
+      onPointerUp={(e) => {
+        if (swipe.current === null) return;
+        const dx = e.clientX - swipe.current;
+        swipe.current = null;
+        if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1));
+      }}
+    >
+      {/* Colour lives behind the glass: two soft pools in the open view's data colour. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" aria-hidden>
+        <span className="hero-pool hero-pool-a" />
+        <span className="hero-pool hero-pool-b" />
+      </div>
+      <div className="hero-glint pointer-events-none absolute inset-0 rounded-[inherit]" aria-hidden />
+
+      <div className="flex gap-2" style={{ "--n": n } as React.CSSProperties}>
+        {list.map((f, k) => {
+          const on = k === at;
+          const fig = spineFigure(f);
+          return (
+            <div key={f.key} className={cn("hero-leaf relative overflow-hidden rounded-[22px]", `leaf-${f.tone}`, on && "is-open")}>
+              {/* The spine: shown while closed, and the button that pulls this view open. */}
+              <button
+                onClick={() => go(k)}
+                aria-expanded={on}
+                aria-controls={`${uid}-${f.key}`}
+                tabIndex={on ? -1 : 0}
+                aria-hidden={on}
+                className="hero-spine absolute inset-0 flex flex-col items-center justify-between py-4 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-chalk"
+              >
+                <span className={cn("size-2 rounded-full", TONE[f.tone].bar)} aria-hidden />
+                <span className="spine-text font-display-wide text-sm whitespace-nowrap text-chalk">{f.tab}</span>
+                {fig ? <span className={cn("spine-text font-display text-xs", TONE[f.tone].ink)}>{fig}</span> : <span />}
+              </button>
+
+              {/* The open view. Laid out at full width even while closed, so opening never reflows it. */}
+              <div id={`${uid}-${f.key}`} role="group" aria-roledescription="slide" aria-label={f.tab} aria-hidden={!on} inert={!on} className="hero-leaf-body flex h-full flex-col px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
+                {f.amount && (
+                  <p
+                    className={cn(
+                      "hero-figure flex flex-wrap items-baseline gap-x-3 leading-[0.9]",
+                      TONE[f.tone].ink,
+                      compact ? "text-[clamp(30px,14cqw,68px)]" : "text-[clamp(32px,15cqw,104px)]",
+                    )}
+                  >
+                    <span className="whitespace-nowrap tabular-nums">
+                      {f.amount.prefix ?? "$"}
+                      {on && !reduced ? (
+                        <NumberTicker key={at} value={f.amount.value} decimalPlaces={f.amount.places} className="text-inherit dark:text-inherit" />
+                      ) : (
+                        f.amount.value.toLocaleString("en-US", { minimumFractionDigits: f.amount.places, maximumFractionDigits: f.amount.places })
+                      )}
+                      {f.amount.unit}
+                    </span>
+                    {f.amount.suffix && <span className="font-display text-[0.3em] tracking-normal text-chalk">{f.amount.suffix}</span>}
+                  </p>
+                )}
+                <p className={cn("mt-4 max-w-[46ch] font-semibold text-balance text-chalk", f.amount ? (compact ? "text-base" : "text-lg") : "text-2xl leading-snug")}>
+                  {f.body}
+                </p>
+                {f.action && onAsk && (
+                  <button
+                    onClick={() => onAsk(f.action!.ask)}
+                    className="glass-button mt-5 inline-flex h-10 w-fit items-center rounded-full px-5 text-sm font-semibold text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
+                  >
+                    {f.action.label}
+                  </button>
+                )}
+                {f.foot && !compact && <p className="mt-4 max-w-[70ch] text-xs text-chalk-2">{f.foot}</p>}
+                {/* Time left on this view before the next one opens. */}
+                <span className="mt-auto block pt-5" aria-hidden>
+                <span className="relative block h-px bg-white/10">
+                  {on && auto && (
+                    <span
+                      key={at}
+                      className={cn("hero-progress absolute inset-0 origin-left", TONE[f.tone].bar)}
+                      style={{ animationDuration: `${FRAME_MS}ms`, animationPlayState: hold ? "paused" : "running" }}
+                      onAnimationEnd={() => go(at + 1)}
+                    />
+                  )}
+                </span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

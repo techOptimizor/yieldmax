@@ -8,54 +8,115 @@ import { Button } from "@/components/ui/button";
 import { TxCard, type BuiltTx } from "./TxCard";
 import { readTracked, recordTracked } from "@/lib/client/tracked";
 
-type Step = { id: string; name: string; input: Record<string, unknown>; ok?: boolean; preview?: string };
+type Step = {
+  id: string;
+  name: string;
+  /** Undefined while the model is still writing the call's arguments. */
+  input?: Record<string, unknown>;
+  startedAt: number;
+  ok?: boolean;
+  preview?: string;
+  summary?: string;
+  ms?: number;
+};
 type Item =
   | { kind: "user"; text: string }
-  | { kind: "assistant"; text: string }
+  | { kind: "assistant"; text: string; streaming: boolean }
   | { kind: "steps"; steps: Step[] }
   | { kind: "tx"; built: BuiltTx }
   | { kind: "sources"; sources: { provider: string; endpoint: string }[] }
   | { kind: "error"; text: string };
 
+// What each tool does, while running and once done, and where its data comes from.
+const TOOL_INFO: Record<string, { running: (i: Record<string, unknown>) => string; done: (i: Record<string, unknown>) => string; from: string | ((s: Step) => string) }> = {
+  get_holdings: { running: () => "Reading wallet balances", done: () => "Read wallet balances", from: "Solana RPC · CoinGecko" },
+  find_opportunities: {
+    running: (i) => (i.search ? `Searching for “${String(i.search)}”` : i.token ? `Scanning yield options for ${String(i.token)}` : "Scanning yield options for every token"),
+    done: (i) => (i.search ? `Searched for “${String(i.search)}”` : i.token ? `Scanned yield options for ${String(i.token)}` : "Scanned yield options for every token"),
+    from: "DefiLlama · Meteora · CoinGecko",
+  },
+  explain_opportunity: { running: () => "Analyzing yield, risk and impermanent loss", done: () => "Analyzed yield, risk and impermanent loss", from: "CoinGecko · Meteora" },
+  assess_token_risk: { running: () => "Checking token security", done: () => "Checked token security", from: "CoinGecko" },
+  list_adapters: { running: () => "Listing one-click protocols", done: () => "Listed one-click protocols", from: "YieldMax" },
+  prepare_deposit: {
+    running: (i) => `Building the deposit${i.amount ? ` for ${String(i.amount)}` : ""}`,
+    done: (i) => `Built the deposit${i.amount ? ` for ${String(i.amount)}` : ""}`,
+    // Name only the protocols this deposit actually uses, read from the tool result.
+    from: (s) => {
+      const adapter = /"adapter":"([a-z-]+)"/.exec(s.preview ?? "")?.[1];
+      if (!adapter) return "Jupiter · Kamino · Meteora";
+      if (adapter.startsWith("meteora")) return /"transactionsToSign":2/.test(s.preview ?? "") ? "Jupiter · Meteora" : "Meteora";
+      if (adapter.startsWith("kamino")) return "Kamino";
+      return "Jupiter";
+    },
+  },
+  get_positions: { running: () => "Reading your positions", done: () => "Read your positions", from: "Kamino · Meteora · Solana RPC" },
+  get_token_context: { running: () => "Reading news and order flow", done: () => "Read news and order flow", from: "CoinGecko news · GeckoTerminal" },
+  check_transaction: { running: () => "Looking up the transaction", done: () => "Looked up the transaction", from: "Solana RPC" },
+};
+
+function stepFrom(s: Step): string | undefined {
+  const f = TOOL_INFO[s.name]?.from;
+  return typeof f === "function" ? f(s) : f;
+}
+
 function stepLabel(s: Step): string {
-  const i = s.input ?? {};
-  switch (s.name) {
-    case "get_holdings":
-      return "Read wallet balances and priced them with CoinGecko";
-    case "find_opportunities":
-      return i.token ? `Scanned yield options for ${String(i.token)}` : "Scanned yield options for every token";
-    case "explain_opportunity":
-      return "Analyzed yield, risk and impermanent loss for one option";
-    case "assess_token_risk":
-      return "Checked token security on CoinGecko";
-    case "list_adapters":
-      return "Listed protocols that support one-click deposits";
-    case "prepare_deposit":
-      return `Built a transaction for ${String(i.amount ?? "")}`.trim();
-    default:
-      return s.name.replaceAll("_", " ");
-  }
+  const info = TOOL_INFO[s.name];
+  if (!info) return s.name.replaceAll("_", " ");
+  return s.ok === undefined ? info.running(s.input ?? {}) : info.done(s.input ?? {});
+}
+
+function seconds(ms: number): string {
+  return ms < 1000 ? "<1s" : `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s`;
+}
+
+/** Re-renders every 100ms while `on`, so running steps show a live timer. */
+function useTick(on: boolean) {
+  const [, set] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => set((n) => n + 1), 100);
+    return () => clearInterval(t);
+  }, [on]);
 }
 
 function Steps({ steps }: { steps: Step[] }) {
+  const running = steps.some((s) => s.ok === undefined);
+  useTick(running);
   return (
-    <ol className="space-y-1.5 border-l border-rule pl-3">
+    <ol className="space-y-2 border-l border-rule pl-3">
       {steps.map((s) => (
-        <li key={s.id} className="text-xs">
+        <li key={s.id} className="animate-in fade-in slide-in-from-left-1 text-xs duration-300">
           <details className="group">
             <summary className="flex cursor-pointer list-none items-start gap-2 text-chalk-2 hover:text-chalk">
               {s.ok === undefined ? (
-                <CircleDashed className="mt-px size-3.5 shrink-0 animate-spin text-chalk-2 [animation-duration:2.4s]" aria-label="Running" />
+                <CircleDashed className="mt-px size-3.5 shrink-0 animate-spin text-gain [animation-duration:1.6s]" aria-label="Running" />
               ) : s.ok ? (
                 <Check className="mt-px size-3.5 shrink-0 text-gain" aria-label="Done" />
               ) : (
                 <X className="mt-px size-3.5 shrink-0 text-danger" aria-label="Failed" />
               )}
-              <span>{stepLabel(s)}</span>
+              <span className="min-w-0 flex-1">
+                <span className={s.ok === undefined ? "text-chalk" : undefined}>
+                  {stepLabel(s)}
+                  {s.ok === undefined && "…"}
+                </span>
+                <span className="ml-2 font-mono text-[11px] text-chalk-3 tabular-nums">
+                  {seconds(s.ms ?? Date.now() - s.startedAt)}
+                </span>
+                <span className="block text-[11px] text-chalk-3">
+                  {s.summary ? (
+                    <span className={s.ok === false ? "text-danger" : "text-chalk-2"}>{s.summary}</span>
+                  ) : (
+                    stepFrom(s)
+                  )}
+                  {s.summary && TOOL_INFO[s.name] && <span> · {stepFrom(s)}</span>}
+                </span>
+              </span>
             </summary>
             <div className="mt-1 ml-5.5 space-y-1 font-mono text-[11px] break-all text-chalk-3">
               <div>
-                {s.name}({JSON.stringify(s.input)})
+                {s.name}({s.input ? JSON.stringify(s.input) : "…"})
               </div>
               {s.preview && <div>{s.preview.length >= 400 ? `${s.preview}…` : s.preview}</div>}
             </div>
@@ -63,6 +124,63 @@ function Steps({ steps }: { steps: Step[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function Thinking({ label }: { label: string }) {
+  return (
+    <div className="animate-in fade-in flex items-center gap-2 text-xs text-chalk-2 duration-300" role="status">
+      <span className="dot-wave inline-flex gap-1" aria-hidden>
+        <span className="size-1.5 rounded-full bg-gain" />
+        <span className="size-1.5 rounded-full bg-gain" />
+        <span className="size-1.5 rounded-full bg-gain" />
+      </span>
+      {label}
+    </div>
+  );
+}
+
+/**
+ * Reveals streamed text at a steady pace, so replies read as typed rather than landing in bursts.
+ * Speeds up when it falls behind, and shows everything at once for reduced motion.
+ */
+function useTyped(text: string, active: boolean): string {
+  const [shown, setShown] = useState(active ? 0 : text.length);
+  const target = useRef(text.length);
+  target.current = text.length;
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(Number.MAX_SAFE_INTEGER);
+      return;
+    }
+    let raf = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(50, now - last);
+      last = now;
+      setShown((n) => {
+        const backlog = target.current - n;
+        if (backlog <= 0) return n;
+        // The model sends text in bursts; spread each burst over about a second and a half.
+        // 50 chars/s at rest, faster with a backlog so it never lags far behind.
+        const rate = 0.05 + backlog / 1500;
+        return Math.min(target.current, n + Math.max(1, Math.round(rate * dt)));
+      });
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return text.slice(0, shown);
+}
+
+function AssistantText({ text, streaming, className }: { text: string; streaming: boolean; className: string }) {
+  const typed = useTyped(text, streaming);
+  const typing = streaming || typed.length < text.length;
+  return (
+    <div className={`${className} ${typing ? "typing" : ""}`} aria-busy={typing}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{typed || " "}</ReactMarkdown>
+    </div>
   );
 }
 
@@ -115,11 +233,23 @@ export function AgentPanel({
   const [history, setHistory] = useState<unknown[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  /** What the agent is doing between visible output: null once it is writing or a step is showing. */
+  const [phase, setPhase] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  /** True while the user is at the bottom: new output then keeps the view pinned there. */
+  const pinned = useRef(true);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [items, busy]);
+    const box = scrollRef.current;
+    const content = contentRef.current;
+    if (!box || !content) return;
+    const ro = new ResizeObserver(() => {
+      if (pinned.current) box.scrollTop = box.scrollHeight;
+    });
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (pending && !busy) {
@@ -137,13 +267,20 @@ export function AgentPanel({
     });
   }
 
-  function finishStep(id: string, ok: boolean, preview: string) {
-    setItems((x) => x.map((it) => (it.kind === "steps" ? { ...it, steps: it.steps.map((s) => (s.id === id ? { ...s, ok, preview } : s)) } : it)));
+  function patchStep(id: string, patch: Partial<Step>) {
+    setItems((x) => x.map((it) => (it.kind === "steps" ? { ...it, steps: it.steps.map((s) => (s.id === id ? { ...s, ...patch } : s)) } : it)));
+  }
+
+  /** Ends the reply being written, so the caret stops. */
+  function closeText(x: Item[]): Item[] {
+    return x.map((it) => (it.kind === "assistant" && it.streaming ? { ...it, streaming: false } : it));
   }
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
     setBusy(true);
+    setPhase("Thinking");
+    pinned.current = true;
     setInput("");
     setItems((x) => [...x, { kind: "user", text }]);
     const messages = [...history, { role: "user", content: text }];
@@ -166,20 +303,40 @@ export function AgentPanel({
         for (const line of lines) {
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
-          if (ev.type === "text") setItems((x) => [...x, { kind: "assistant", text: ev.text }]);
-          else if (ev.type === "tool_call") addStep({ id: ev.id, name: ev.name, input: ev.input ?? {} });
-          else if (ev.type === "tool_result") finishStep(ev.id, ev.ok, ev.preview);
-          else if (ev.type === "tx") {
+          if (ev.type === "thinking") {
+            setItems(closeText);
+            setPhase((p) => p ?? "Thinking");
+          } else if (ev.type === "text_start") {
+            setPhase(null);
+            setItems((x) => [...closeText(x), { kind: "assistant", text: "", streaming: true }]);
+          } else if (ev.type === "delta") {
+            setItems((x) => {
+              const i = x.findLastIndex((it) => it.kind === "assistant" && it.streaming);
+              if (i < 0) return [...x, { kind: "assistant", text: ev.text, streaming: true }];
+              const it = x[i] as Extract<Item, { kind: "assistant" }>;
+              return [...x.slice(0, i), { ...it, text: it.text + ev.text }, ...x.slice(i + 1)];
+            });
+          } else if (ev.type === "tool_start") {
+            setPhase(null);
+            setItems(closeText);
+            addStep({ id: ev.id, name: ev.name, startedAt: Date.now() });
+          } else if (ev.type === "tool_call") patchStep(ev.id, { input: ev.input ?? {}, startedAt: Date.now() });
+          else if (ev.type === "tool_result") {
+            patchStep(ev.id, { ok: ev.ok, preview: ev.preview, summary: ev.summary, ms: ev.ms });
+            setPhase("Reading the results");
+          } else if (ev.type === "tx") {
             setItems((x) => [...x, { kind: "tx", built: ev.built }]);
             onTxReady();
           } else if (ev.type === "sources" && ev.sources.length) setItems((x) => [...x, { kind: "sources", sources: ev.sources }]);
-          else if (ev.type === "error") setItems((x) => [...x, { kind: "error", text: ev.message }]);
+          else if (ev.type === "error") setItems((x) => [...closeText(x), { kind: "error", text: ev.message }]);
           else if (ev.type === "done") setHistory(ev.messages);
         }
       }
     } catch (e) {
       setItems((x) => [...x, { kind: "error", text: e instanceof Error ? e.message : String(e) }]);
     } finally {
+      setItems(closeText);
+      setPhase(null);
       setBusy(false);
     }
   }
@@ -196,11 +353,19 @@ export function AgentPanel({
           Agent
         </h2>
         <span className="text-xs text-chalk-2" aria-live="polite">
-          {busy ? "Working…" : wallet ? (connected ? "Can prepare deposits" : "View only") : "No wallet yet"}
+          {busy ? (phase ?? "Working") + "…" : wallet ? (connected ? "Can prepare deposits" : "View only") : "No wallet yet"}
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+      <div
+        ref={scrollRef}
+        onScroll={(e) => {
+          const b = e.currentTarget;
+          pinned.current = b.scrollHeight - b.scrollTop - b.clientHeight < 48;
+        }}
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+      >
+        <div ref={contentRef} className="space-y-5">
         {items.length === 0 && (
           <div className="space-y-4">
             <p className="max-w-[40ch] text-sm text-chalk-2">
@@ -228,6 +393,7 @@ export function AgentPanel({
         )}
 
         {items.map((it, i) => {
+          if (it.kind === "assistant" && !it.text.trim() && !it.streaming) return null;
           switch (it.kind) {
             case "user":
               return (
@@ -237,9 +403,7 @@ export function AgentPanel({
               );
             case "assistant":
               return (
-                <div key={i} className={MARKDOWN}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{it.text}</ReactMarkdown>
-                </div>
+                <AssistantText key={i} text={it.text} streaming={it.streaming} className={MARKDOWN} />
               );
             case "steps":
               return <Steps key={i} steps={it.steps} />;
@@ -259,7 +423,8 @@ export function AgentPanel({
               );
           }
         })}
-        <div ref={endRef} />
+        {busy && phase && <Thinking label={phase} />}
+        </div>
       </div>
 
       <form

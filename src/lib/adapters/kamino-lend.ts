@@ -109,6 +109,7 @@ export const kaminoLend: Adapter = {
     return {
       adapterId: "kamino-lend",
       transactions: [transaction],
+      steps: 1,
       preview: {
         summary: `Supply ${amount} ${opp.depositSymbol} to Kamino ${opp.poolMeta}`,
         steps: [

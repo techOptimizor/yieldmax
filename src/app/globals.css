@@ -225,3 +225,184 @@
 @utility lit-bar {
   background-image: linear-gradient(90deg, color-mix(in oklab, var(--gain) 55%, var(--ink)) 0%, var(--gain) 85%, #c9ffe0 100%);
 }
+
+/* Agent chat: typing caret on the message being written, and the "thinking" dots */
+@keyframes caret-blink {
+  0%, 45% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+.typing > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--gain);
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes dot-wave {
+  0%, 60%, 100% { transform: none; opacity: 0.35; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.dot-wave > span {
+  animation: dot-wave 1.2s ease-in-out infinite;
+}
+.dot-wave > span:nth-child(2) { animation-delay: 0.15s; }
+.dot-wave > span:nth-child(3) { animation-delay: 0.3s; }
+
+/* Positions panel slides in from the right */
+@keyframes sheet-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.positions-sheet[open] {
+  animation: sheet-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Hero: a liquid-glass card. Colour sits in soft pools behind the glass; the glass adds blur,
+   a white rim that is brightest along the top, and a slow glint. */
+@property --pool-a { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --pool-b { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.hero-gain { --pool-a: color-mix(in oklab, var(--gain) 55%, transparent); --pool-b: color-mix(in oklab, #1fb5a0 45%, transparent); }
+.hero-caution { --pool-a: color-mix(in oklab, var(--caution) 50%, transparent); --pool-b: color-mix(in oklab, #ff7a3d 40%, transparent); }
+.hero-neutral { --pool-a: color-mix(in oklab, #b8c2ff 38%, transparent); --pool-b: color-mix(in oklab, var(--gain) 28%, transparent); }
+
+.hero-glass {
+  transition: --pool-a 900ms ease, --pool-b 900ms ease;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.025) 45%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 24px 48px -24px rgba(0, 0, 0, 0.7);
+}
+/* The rim: a 1px border lit from the top-left, fading round the sides. */
+.hero-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 35%, rgba(255, 255, 255, 0.04) 65%, rgba(255, 255, 255, 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.hero-pool {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  transition: background-color 900ms ease;
+}
+.hero-pool-a { width: 60%; aspect-ratio: 1; left: -12%; top: -30%; background: var(--pool-a); animation: pool-drift-a 16s ease-in-out infinite alternate; }
+.hero-pool-b { width: 50%; aspect-ratio: 1; right: -10%; bottom: -35%; background: var(--pool-b); animation: pool-drift-b 19s ease-in-out infinite alternate; }
+@keyframes pool-drift-a { to { transform: translate(18%, 14%) scale(1.1); } }
+@keyframes pool-drift-b { to { transform: translate(-16%, -10%) scale(0.92); } }
+/* Specular glint: a soft diagonal band of light that crosses the glass now and then. */
+.hero-glint {
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.09) 47%, rgba(255, 255, 255, 0.02) 53%, transparent 60%);
+  background-size: 260% 100%;
+  animation: glint 9s cubic-bezier(0.45, 0, 0.2, 1) 1.2s infinite;
+}
+@keyframes glint {
+  0% { background-position: 130% 0; }
+  35%, 100% { background-position: -40% 0; }
+}
+
+/* Glass pill tabs with a lens that slides to the active tab. */
+.glass-pill {
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+.glass-lens {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+  backdrop-filter: blur(8px) saturate(180%);
+  -webkit-backdrop-filter: blur(8px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+  transition: transform 520ms cubic-bezier(0.3, 1.25, 0.4, 1);
+  overflow: hidden;
+}
+.glass-button {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  transition: background 200ms ease;
+}
+.glass-button:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.12)); }
+
+/* The spine shelf: each view is a leaf. Closed leaves are narrow spines tinted with their data colour;
+   the open one takes the rest of the width. Only flex-grow animates; the open view keeps a fixed width,
+   so its text never reflows while a leaf opens. */
+.hero-shelf { --spine: 56px; }
+.hero-shelf-compact { --spine: 46px; }
+@container (max-width: 520px) {
+  .hero-leaf { --spine: 40px; }
+}
+.hero-leaf {
+  --leaf: var(--chalk);
+  flex: 0 0 var(--spine);
+  min-width: 0;
+  transition: flex-grow 1400ms cubic-bezier(0.65, 0, 0.35, 1), background-color 400ms ease;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--leaf) 26%, rgba(255, 255, 255, 0.05)), color-mix(in oklab, var(--leaf) 9%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+.leaf-gain { --leaf: var(--gain); }
+.leaf-caution { --leaf: var(--caution); }
+.leaf-neutral { --leaf: #b8c2ff; }
+.hero-leaf.is-open {
+  flex-grow: 1;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--leaf) 7%, rgba(255, 255, 255, 0.05)), rgba(255, 255, 255, 0.015));
+}
+.hero-spine {
+  opacity: 1;
+  transition: opacity 400ms ease 900ms, background-color 200ms ease;
+}
+.hero-spine:hover { background-color: rgba(255, 255, 255, 0.06); }
+.hero-leaf.is-open .hero-spine {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.spine-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.hero-leaf-body {
+  container-type: inline-size;
+  width: calc(100cqw - (var(--n) - 1) * (var(--spine) + 0.5rem));
+  opacity: 0;
+  transform: translateX(16px);
+  filter: blur(4px);
+  transition: opacity 160ms ease, transform 160ms ease, filter 160ms ease;
+}
+.hero-leaf.is-open .hero-leaf-body {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: opacity 600ms ease 650ms, transform 800ms cubic-bezier(0.16, 1, 0.3, 1) 650ms, filter 600ms ease 650ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-pool, .hero-glint { animation: none; }
+}
+
+.hero-figure {
+  font-family: var(--font-archivo), sans-serif;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.045em;
+}
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.hero-progress {
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
