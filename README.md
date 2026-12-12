@@ -4,9 +4,6 @@
 
 YieldMax reads a wallet's balances, compares lending, liquid staking, vaults and liquidity pools for each token, scores the risk of every option, and prepares the deposit for you to sign. An AI agent, built on Claude, explains each step and where each number came from.
 
-- **Live app:** https://yieldmax-tau.vercel.app
-- **Try it without a wallet:** click "Try a sample wallet" on the landing page.
-
 Built for the CoinGecko × Superteam "Long Tail" hackathon, AI Agents track.
 
 ## What it does
